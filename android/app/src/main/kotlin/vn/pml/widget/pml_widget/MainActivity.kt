@@ -1,6 +1,7 @@
 package vn.pml.widget.pml_widget
 
 import android.Manifest
+import android.app.WallpaperManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -83,6 +84,9 @@ class MainActivity : FlutterActivity() {
                     }
                     "getCoarseLocation" -> {
                         handleCoarseLocationRequest(result)
+                    }
+                    "getWallpaperColors" -> {
+                        result.success(readSystemWallpaperColors())
                     }
                     "requestPinWidget" -> {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -218,5 +222,30 @@ class MainActivity : FlutterActivity() {
         } catch (_: Exception) {
             null
         }
+    }
+
+    private fun readSystemWallpaperColors(): List<Int> {
+        val out = mutableListOf<Int>()
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                val wm = WallpaperManager.getInstance(this)
+                val colors = wm.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+                if (colors != null) {
+                    out.add(colors.primaryColor.toArgb())
+                    colors.secondaryColor?.let { out.add(it.toArgb()) }
+                    colors.tertiaryColor?.let { out.add(it.toArgb()) }
+                }
+            }
+            if (out.size < 2 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val a1 = ContextCompat.getColor(this, android.R.color.system_accent1_600)
+                val a2 = ContextCompat.getColor(this, android.R.color.system_accent2_700)
+                val n1 = ContextCompat.getColor(this, android.R.color.system_neutral1_900)
+                for (c in listOf(a1, a2, n1)) {
+                    if (!out.contains(c)) out.add(c)
+                }
+            }
+        } catch (_: Exception) {
+        }
+        return out.distinct().take(3)
     }
 }

@@ -30,6 +30,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   bool _loadingWeather = false;
   SystemStats _stats = const SystemStats();
   bool _batteryUnrestricted = false;
+  List<int> _systemWallpaperColors = const [];
 
   Timer? _statsTimer;
 
@@ -55,6 +56,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         _refreshSystemStats();
       }
       _checkBatteryStatus();
+      _refreshWallpaperColors();
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden) {
@@ -83,6 +85,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final useGps = await _weatherService.getUseGps();
     final stats = await _bridge.getSystemStats();
     final batteryOk = await _bridge.isIgnoringBatteryOptimizations();
+    final wallpaperColors = await _bridge.getSystemWallpaperColors();
 
     if (mounted) {
       setState(() {
@@ -92,6 +95,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         _useGps = useGps;
         _stats = stats;
         _batteryUnrestricted = batteryOk;
+        _systemWallpaperColors = wallpaperColors;
       });
     }
 
@@ -127,6 +131,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   Future<void> _checkBatteryStatus() async {
     final ok = await _bridge.isIgnoringBatteryOptimizations();
     if (mounted) setState(() => _batteryUnrestricted = ok);
+  }
+
+  Future<void> _refreshWallpaperColors() async {
+    final colors = await _bridge.getSystemWallpaperColors();
+    if (mounted && colors.isNotEmpty) {
+      setState(() => _systemWallpaperColors = colors);
+    }
   }
 
   Future<void> _refreshWeather() async {
@@ -236,11 +247,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               config: _config,
               weather: _weather,
               stats: _stats,
+              systemWallpaperColors: _systemWallpaperColors,
               isVisible: _tabIndex == 0,
               onConfigChanged: _updateConfig,
               onPinWidget: _pinWidget,
               onRefreshAll: () async {
                 await _refreshSystemStats();
+                await _refreshWallpaperColors();
                 await _refreshWeather();
               },
             ),

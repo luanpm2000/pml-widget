@@ -11,6 +11,7 @@ class WidgetLivePreview extends StatefulWidget {
   final WeatherData? weather;
   final SystemStats stats;
   final int wallpaperIndex;
+  final List<int> systemWallpaperColors;
   final bool isVisible;
 
   const WidgetLivePreview({
@@ -19,6 +20,7 @@ class WidgetLivePreview extends StatefulWidget {
     required this.weather,
     required this.stats,
     this.wallpaperIndex = 0,
+    this.systemWallpaperColors = const [],
     this.isVisible = true,
   });
 
@@ -82,12 +84,28 @@ class _WidgetLivePreviewState extends State<WidgetLivePreview>
   }
 
   List<Color> _wallpaperColors(int index) {
-    switch (index % 4) {
-      case 0:
-        return const [Color(0xFF0F172A), Color(0xFF312E81), Color(0xFF0E7490)];
+    final normalized = index % 5;
+    if (normalized == 0) {
+      if (widget.systemWallpaperColors.length >= 3) {
+        return widget.systemWallpaperColors.take(3).map(Color.new).toList();
+      }
+      if (widget.systemWallpaperColors.length == 2) {
+        final c1 = Color(widget.systemWallpaperColors[0]);
+        final c2 = Color(widget.systemWallpaperColors[1]);
+        return [c1, Color.lerp(c1, c2, 0.5)!, c2];
+      }
+      if (widget.systemWallpaperColors.length == 1) {
+        final c = Color(widget.systemWallpaperColors.first);
+        return [c, Color.lerp(c, const Color(0xFF0F172A), 0.45)!, c.withValues(alpha: 0.85)];
+      }
+      return const [Color(0xFF0F172A), Color(0xFF312E81), Color(0xFF0E7490)];
+    }
+    switch (normalized) {
       case 1:
-        return const [Color(0xFF7C2D12), Color(0xFFBE185D), Color(0xFF4C1D95)];
+        return const [Color(0xFF0F172A), Color(0xFF312E81), Color(0xFF0E7490)];
       case 2:
+        return const [Color(0xFF7C2D12), Color(0xFFBE185D), Color(0xFF4C1D95)];
+      case 3:
         return const [Color(0xFF064E3B), Color(0xFF047857), Color(0xFF0F766E)];
       default:
         return const [Color(0xFFCBD5E1), Color(0xFF93C5FD), Color(0xFFE0E7FF)];
@@ -232,6 +250,36 @@ class _WidgetLivePreviewState extends State<WidgetLivePreview>
         );
       case WidgetLayoutStyle.htcPro:
         return _buildHtcProLayout(
+          cfg,
+          info,
+          weather,
+          stats,
+          textColor,
+          subTextColor,
+          accentColor,
+        );
+      case WidgetLayoutStyle.materialYou:
+        return _buildMaterialYouLayout(
+          cfg,
+          info,
+          weather,
+          stats,
+          textColor,
+          subTextColor,
+          accentColor,
+        );
+      case WidgetLayoutStyle.bentoGrid:
+        return _buildBentoGridLayout(
+          cfg,
+          info,
+          weather,
+          stats,
+          textColor,
+          subTextColor,
+          accentColor,
+        );
+      case WidgetLayoutStyle.minimalZen:
+        return _buildMinimalZenLayout(
           cfg,
           info,
           weather,
@@ -867,6 +915,499 @@ class _WidgetLivePreviewState extends State<WidgetLivePreview>
           ],
         ),
       ],
+    );
+  }
+
+  Widget _buildMaterialYouLayout(
+    WidgetConfig cfg,
+    DayDetailInfo info,
+    WeatherData? weather,
+    SystemStats stats,
+    Color textColor,
+    Color subTextColor,
+    Color accentColor,
+  ) {
+    final pillBg = textColor.withValues(alpha: 0.11);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                _timeString(cfg),
+                style: TextStyle(
+                  fontSize: (cfg.showSeconds ? 32 : 40) * cfg.clockScale,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -1.4,
+                  color: textColor,
+                  height: 1.0,
+                ),
+              ),
+            ),
+            if (cfg.showWeather)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: pillBg,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: textColor.withValues(alpha: 0.14)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      WeatherData.emojiForWmoCode(weather?.weatherCode ?? 2),
+                      style: const TextStyle(fontSize: 18),
+                    ),
+                    const SizedBox(width: 6),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          weather != null ? '${weather.currentTemp.round()}°' : '25°',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: textColor,
+                            height: 1.0,
+                          ),
+                        ),
+                        Text(
+                          weather?.locationName ?? 'Hà Nội',
+                          style: TextStyle(fontSize: 10, color: subTextColor),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: accentColor.withValues(alpha: 0.18),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${info.weekdayVi}, ${_now.day}/${_now.month}'
+                  '${cfg.showLunar ? ' • ÂL ${info.lunar.shortLabel} (${info.dayCanChi})' : ''}',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: textColor,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (cfg.showLunar)
+                Text(
+                  info.dayQuality,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: accentColor,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (cfg.showBattery || cfg.showTemp || cfg.showRam || cfg.showStorage) ...[
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              if (cfg.showBattery)
+                Expanded(
+                  child: _pillMetric(
+                    'PIN',
+                    '${stats.batteryLevel}%',
+                    const Color(0xFF22C55E),
+                    pillBg,
+                    textColor,
+                    subTextColor,
+                  ),
+                ),
+              if (cfg.showBattery && cfg.showTemp) const SizedBox(width: 6),
+              if (cfg.showTemp)
+                Expanded(
+                  child: _pillMetric(
+                    'NHIỆT',
+                    '${stats.batteryTempC.toStringAsFixed(1)}°',
+                    const Color(0xFFF59E0B),
+                    pillBg,
+                    textColor,
+                    subTextColor,
+                  ),
+                ),
+              if ((cfg.showBattery || cfg.showTemp) && cfg.showRam)
+                const SizedBox(width: 6),
+              if (cfg.showRam)
+                Expanded(
+                  child: _pillMetric(
+                    'RAM',
+                    '${stats.ramTotalGb > 0 ? ((stats.ramUsedGb / stats.ramTotalGb) * 100).round() : 50}%',
+                    const Color(0xFFA855F7),
+                    pillBg,
+                    textColor,
+                    subTextColor,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildBentoGridLayout(
+    WidgetConfig cfg,
+    DayDetailInfo info,
+    WeatherData? weather,
+    SystemStats stats,
+    Color textColor,
+    Color subTextColor,
+    Color accentColor,
+  ) {
+    final cardBg = textColor.withValues(alpha: 0.10);
+    final ramPct = stats.ramTotalGb > 0
+        ? ((stats.ramUsedGb / stats.ramTotalGb) * 100).round()
+        : 50;
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              flex: 11,
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: cardBg,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: textColor.withValues(alpha: 0.12)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: accentColor.withValues(alpha: 0.25),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '${info.weekdayVi.toUpperCase()} · ${_now.day}/${_now.month}',
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          color: textColor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _timeString(cfg),
+                      style: TextStyle(
+                        fontSize: (cfg.showSeconds ? 25 : 33) * cfg.clockScale,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -1.1,
+                        color: textColor,
+                        height: 1.0,
+                      ),
+                    ),
+                    if (cfg.showLunar) ...[
+                      const SizedBox(height: 5),
+                      Text(
+                        'ÂL ${info.lunar.shortLabel} · ${info.dayCanChi}',
+                        style: TextStyle(fontSize: 10.5, color: subTextColor),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            if (cfg.showWeather) ...[
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 10,
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: cardBg,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: textColor.withValues(alpha: 0.12)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Text(
+                            WeatherData.emojiForWmoCode(weather?.weatherCode ?? 2),
+                            style: const TextStyle(fontSize: 28),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            weather != null ? '${weather.currentTemp.round()}°' : '25°',
+                            style: TextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w900,
+                              color: textColor,
+                              height: 1.0,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        weather?.conditionText ?? 'Có mây',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: textColor,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        '📍 ${weather?.locationName ?? 'Hà Nội'}',
+                        style: TextStyle(fontSize: 10, color: subTextColor),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: cardBg,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (cfg.showBattery || cfg.showTemp)
+                      Text(
+                        '${stats.isCharging ? '⚡' : '🔋'} ${stats.batteryLevel}% · ${stats.batteryTempC.toStringAsFixed(0)}°C',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: textColor,
+                        ),
+                      ),
+                    Text(
+                      'RAM $ramPct% · Trống ${stats.storageFreeGb.round()}G',
+                      style: TextStyle(fontSize: 10, color: subTextColor),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: cardBg,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: (weather?.daily.take(3).toList() ?? const [])
+                      .map(
+                        (d) => Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              VietnameseLunar.weekdayShort(d.date),
+                              style: TextStyle(fontSize: 9.5, color: subTextColor),
+                            ),
+                            Text(
+                              WeatherData.emojiForWmoCode(d.weatherCode),
+                              style: const TextStyle(fontSize: 13),
+                            ),
+                            Text(
+                              '${d.tempMax.round()}°',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                color: textColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                      .toList(),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMinimalZenLayout(
+    WidgetConfig cfg,
+    DayDetailInfo info,
+    WeatherData? weather,
+    SystemStats stats,
+    Color textColor,
+    Color subTextColor,
+    Color accentColor,
+  ) {
+    final ramPct = stats.ramTotalGb > 0
+        ? ((stats.ramUsedGb / stats.ramTotalGb) * 100).round()
+        : 50;
+    final parts = <String>[
+      if (cfg.showBattery) '${stats.isCharging ? '⚡' : '🔋'} ${stats.batteryLevel}%',
+      if (cfg.showTemp) '${stats.batteryTempC.toStringAsFixed(1)}°C',
+      if (cfg.showRam) 'RAM $ramPct%',
+      if (cfg.showStorage) '${stats.storageFreeGb.round()} GB',
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '${info.weekdayVi}, ${_now.day} tháng ${_now.month}',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: subTextColor,
+              ),
+            ),
+            if (cfg.showWeather)
+              Text(
+                '${WeatherData.emojiForWmoCode(weather?.weatherCode ?? 2)} '
+                '${weather != null ? '${weather.currentTemp.round()}°' : '25°'} · '
+                '${weather?.locationName ?? 'Hà Nội'}',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: textColor,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          _timeString(cfg),
+          style: TextStyle(
+            fontSize: (cfg.showSeconds ? 36 : 46) * cfg.clockScale,
+            fontWeight: FontWeight.w900,
+            letterSpacing: -1.6,
+            color: textColor,
+            height: 1.0,
+          ),
+        ),
+        if (cfg.showLunar) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: textColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              'Âm lịch ${info.lunar.shortLabel} · ${info.dayCanChi} · ${info.dayQuality}',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: accentColor,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+        if (parts.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(
+            parts.join('  ·  '),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: subTextColor,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _pillMetric(
+    String label,
+    String value,
+    Color dotColor,
+    Color bg,
+    Color textColor,
+    Color subTextColor,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w700,
+                    color: subTextColor,
+                  ),
+                ),
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: textColor,
+                    height: 1.1,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 

@@ -8,6 +8,7 @@ class WidgetStudioTab extends StatefulWidget {
   final WidgetConfig config;
   final WeatherData? weather;
   final SystemStats stats;
+  final List<int> systemWallpaperColors;
   final bool isVisible;
   final ValueChanged<WidgetConfig> onConfigChanged;
   final VoidCallback onPinWidget;
@@ -18,6 +19,7 @@ class WidgetStudioTab extends StatefulWidget {
     required this.config,
     required this.weather,
     required this.stats,
+    this.systemWallpaperColors = const [],
     this.isVisible = true,
     required this.onConfigChanged,
     required this.onPinWidget,
@@ -86,9 +88,29 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
               ),
             ),
             TextButton.icon(
-              onPressed: () => setState(() => _wallpaperIndex = (_wallpaperIndex + 1) % 4),
-              icon: const Icon(Icons.wallpaper, size: 18),
-              label: const Text('Đổi nền'),
+              onPressed: () => setState(() => _wallpaperIndex = (_wallpaperIndex + 1) % 5),
+              icon: _wallpaperIndex == 0 && widget.systemWallpaperColors.isNotEmpty
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: widget.systemWallpaperColors.take(3).map((argb) {
+                        return Container(
+                          width: 10,
+                          height: 10,
+                          margin: const EdgeInsets.only(right: 2),
+                          decoration: BoxDecoration(
+                            color: Color(argb),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 1),
+                          ),
+                        );
+                      }).toList(),
+                    )
+                  : const Icon(Icons.wallpaper, size: 18),
+              label: Text(
+                _wallpaperIndex == 0
+                    ? (widget.systemWallpaperColors.isNotEmpty ? 'Nền máy' : 'Đổi nền')
+                    : 'Nền $_wallpaperIndex',
+              ),
             ),
             IconButton(
               onPressed: widget.onRefreshAll,
@@ -103,6 +125,7 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
           weather: widget.weather,
           stats: widget.stats,
           wallpaperIndex: _wallpaperIndex,
+          systemWallpaperColors: widget.systemWallpaperColors,
           isVisible: widget.isVisible,
         ),
         const SizedBox(height: 14),

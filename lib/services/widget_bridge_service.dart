@@ -141,4 +141,15 @@ class WidgetBridgeService {
       await _channel.invokeMethod('requestNotificationPermission');
     } catch (_) {}
   }
+
+  Future<List<int>> getSystemWallpaperColors() async {
+    if (!Platform.isAndroid) return const [];
+    try {
+      final raw = await _channel.invokeMethod<List<dynamic>>('getWallpaperColors');
+      if (raw == null) return const [];
+      return raw.whereType<int>().toList();
+    } catch (_) {
+      return const [];
+    }
+  }
 }

@@ -154,4 +154,12 @@ object LunarCalendarHelper {
         val chi = diaChi[(julianDay + 1) % 12]
         return "$can $chi"
     }
+
+    fun getDayQuality(lunarMonth: Int, julianDay: Int): String {
+        val dayChiIndex = (julianDay + 1) % 12
+        val startChi = ((lunarMonth - 1) % 6) * 2
+        val starIdx = (dayChiIndex - startChi + 12) % 12
+        val isGood = starIdx in intArrayOf(0, 1, 4, 5, 7, 10)
+        return if (isGood) "Ngày Hoàng Đạo" else "Ngày Hắc Đạo"
+    }
 }

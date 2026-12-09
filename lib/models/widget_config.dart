@@ -3,9 +3,12 @@ import 'dart:convert';
 enum WidgetLayoutStyle {
   systemStats, // Kiểu mới: Thông số hệ thống (Pin, nhiệt độ, RAM, ổ cứng + đồng hồ + lịch tuần)
   classic, // Cổ điển: Thời tiết + pin + nhiệt độ + lịch âm dương
-  simple, // Đơn giản: Dòng thương hiệu + nhiệt độ + vị trí + dự báo (không pin)
+  simple, // Đơn giản: Đồng hồ + thời tiết + dự báo (không pin)
   combined, // Kết hợp: Đồng hồ dọc + pin + lịch tuần & dự báo 4 ngày
   htcPro, // HTC Pro: Đồng hồ lật 2 thẻ lớn + ngày dương/âm + pin + thời tiết lớn
+  materialYou, // Material Pill: Phong cách Pixel / One UI viên thuốc bo tròn
+  bentoGrid, // Bento iOS 18: Chia khối đa năng hiện đại + thời tiết nổi bật
+  minimalZen, // Tối giản Zen: Đồng hồ căn giữa cỡ lớn + Âm lịch Hoàng Đạo
 }
 
 enum WidgetAppearance {
@@ -174,6 +177,12 @@ class WidgetConfig {
         return 'Kết hợp';
       case WidgetLayoutStyle.htcPro:
         return 'Đồng hồ lật';
+      case WidgetLayoutStyle.materialYou:
+        return 'Viên thuốc Pill';
+      case WidgetLayoutStyle.bentoGrid:
+        return 'Bento Đa khối';
+      case WidgetLayoutStyle.minimalZen:
+        return 'Tối giản Zen';
     }
   }
 
@@ -189,6 +198,12 @@ class WidgetConfig {
         return 'Đồng hồ dọc, pin & dự báo 4 ngày';
       case WidgetLayoutStyle.htcPro:
         return 'Hai thẻ lật lớn, thời tiết, ngày & pin';
+      case WidgetLayoutStyle.materialYou:
+        return 'Phong cách One UI / Pixel bo tròn hiện đại';
+      case WidgetLayoutStyle.bentoGrid:
+        return 'Ô Bento iOS thời tiết lớn & dự báo';
+      case WidgetLayoutStyle.minimalZen:
+        return 'Giờ căn giữa lớn, Âm lịch & Hoàng Đạo';
     }
   }
 
