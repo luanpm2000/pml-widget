@@ -390,95 +390,93 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
     return Row(
       children: [
         SizedBox(
-          width: 74,
+          width: 72,
           child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
         Expanded(
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
+              children: presets.map((c) {
+                final isSelected = selectedValue == c;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 7),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () => onSelected(c),
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: c == null ? Colors.transparent : Color(c),
+                        border: Border.all(
+                          color: isSelected
+                              ? Theme.of(context).colorScheme.primary
+                              : Colors.grey.withValues(alpha: 0.45),
+                          width: isSelected ? 2.6 : 1.1,
+                        ),
+                      ),
+                      child: c == null
+                          ? const Center(child: Icon(Icons.auto_fix_high, size: 15))
+                          : null,
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onOpenPalette,
+          child: Container(
+            height: 32,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              gradient: const SweepGradient(
+                colors: [
+                  Color(0xFFFF595E),
+                  Color(0xFFFFCA3A),
+                  Color(0xFF8AC926),
+                  Color(0xFF1982C4),
+                  Color(0xFF6A4C93),
+                  Color(0xFFFF595E),
+                ],
+              ),
+              border: Border.all(
+                color: isCustomSelected
+                    ? Theme.of(context).colorScheme.primary
+                    : Colors.white,
+                width: isCustomSelected ? 2.6 : 1.5,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                ...presets.map((c) {
-                  final isSelected = selectedValue == c;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: () => onSelected(c),
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: c == null ? Colors.transparent : Color(c),
-                          border: Border.all(
-                            color: isSelected
-                                ? Theme.of(context).colorScheme.primary
-                                : Colors.grey.withValues(alpha: 0.45),
-                            width: isSelected ? 2.6 : 1.1,
-                          ),
-                        ),
-                        child: c == null
-                            ? const Center(child: Icon(Icons.auto_fix_high, size: 16))
-                            : null,
-                      ),
-                    ),
-                  );
-                }),
-                // Nút bảng màu tự do (16 triệu+ màu)
-                InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: onOpenPalette,
-                  child: Container(
-                    height: 32,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                if (isCustomSelected) ...[
+                  Container(
+                    width: 14,
+                    height: 14,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
-                      gradient: const SweepGradient(
-                        colors: [
-                          Color(0xFFFF595E),
-                          Color(0xFFFFCA3A),
-                          Color(0xFF8AC926),
-                          Color(0xFF1982C4),
-                          Color(0xFF6A4C93),
-                          Color(0xFFFF595E),
-                        ],
-                      ),
-                      border: Border.all(
-                        color: isCustomSelected
-                            ? Theme.of(context).colorScheme.primary
-                            : Colors.white,
-                        width: isCustomSelected ? 2.6 : 1.5,
-                      ),
+                      shape: BoxShape.circle,
+                      color: Color(selectedValue),
+                      border: Border.all(color: Colors.white, width: 1.5),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (isCustomSelected) ...[
-                          Container(
-                            width: 14,
-                            height: 14,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Color(selectedValue),
-                              border: Border.all(color: Colors.white, width: 1.5),
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                        ] else
-                          const Icon(Icons.color_lens, size: 16, color: Colors.white),
-                        const SizedBox(width: 4),
-                        const Text(
-                          'Bảng màu',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                            shadows: [Shadow(color: Colors.black54, blurRadius: 3)],
-                          ),
-                        ),
-                      ],
-                    ),
+                  ),
+                  const SizedBox(width: 5),
+                ] else
+                  const Icon(Icons.color_lens, size: 16, color: Colors.white),
+                const SizedBox(width: 4),
+                const Text(
+                  'Bảng màu',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    shadows: [Shadow(color: Colors.black54, blurRadius: 3)],
                   ),
                 ),
               ],
