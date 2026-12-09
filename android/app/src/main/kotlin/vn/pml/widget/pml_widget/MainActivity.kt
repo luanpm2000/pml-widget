@@ -88,18 +88,25 @@ class MainActivity : FlutterActivity() {
                     "getWallpaperColors" -> {
                         result.success(readSystemWallpaperColors())
                     }
+                    "hasPinnedWidget" -> {
+                        val manager = AppWidgetManager.getInstance(this)
+                        val provider = ComponentName(this, PmlAppWidgetProvider::class.java)
+                        result.success(manager.getAppWidgetIds(provider).isNotEmpty())
+                    }
                     "requestPinWidget" -> {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            val manager = AppWidgetManager.getInstance(this)
-                            val provider = ComponentName(this, PmlAppWidgetProvider::class.java)
-                            if (manager.isRequestPinAppWidgetSupported) {
-                                val ok = manager.requestPinAppWidget(provider, null, null)
-                                result.success(ok)
-                            } else {
-                                result.success(false)
-                            }
+                        val manager = AppWidgetManager.getInstance(this)
+                        val provider = ComponentName(this, PmlAppWidgetProvider::class.java)
+                        val existingIds = manager.getAppWidgetIds(provider)
+                        if (existingIds.isNotEmpty()) {
+                            PmlAppWidgetProvider.updateAllWidgets(this)
+                            result.success("replaced")
+                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                            manager.isRequestPinAppWidgetSupported
+                        ) {
+                            val ok = manager.requestPinAppWidget(provider, null, null)
+                            result.success(if (ok) "pinned" else "unsupported")
                         } else {
-                            result.success(false)
+                            result.success("unsupported")
                         }
                     }
                     "isIgnoringBatteryOptimizations" -> {

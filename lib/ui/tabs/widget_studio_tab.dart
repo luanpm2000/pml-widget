@@ -9,6 +9,7 @@ class WidgetStudioTab extends StatefulWidget {
   final WeatherData? weather;
   final SystemStats stats;
   final List<int> systemWallpaperColors;
+  final bool hasPinnedWidget;
   final bool isVisible;
   final ValueChanged<WidgetConfig> onConfigChanged;
   final VoidCallback onPinWidget;
@@ -20,6 +21,7 @@ class WidgetStudioTab extends StatefulWidget {
     required this.weather,
     required this.stats,
     this.systemWallpaperColors = const [],
+    this.hasPinnedWidget = false,
     this.isVisible = true,
     required this.onConfigChanged,
     required this.onPinWidget,
@@ -152,10 +154,10 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             ),
-            icon: const Icon(Icons.add_to_home_screen),
-            label: const Text(
-              'Thêm Widget',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
+            icon: Icon(widget.hasPinnedWidget ? Icons.sync : Icons.add_to_home_screen),
+            label: Text(
+              widget.hasPinnedWidget ? 'Thay thế Widget hiện có' : 'Thêm Widget',
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
             ),
           ),
         ),

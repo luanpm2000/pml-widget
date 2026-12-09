@@ -109,13 +109,22 @@ class WidgetBridgeService {
     return const SystemStats();
   }
 
-  Future<bool> requestPinWidget() async {
+  Future<bool> hasPinnedWidget() async {
     if (!Platform.isAndroid) return false;
     try {
-      final ok = await _channel.invokeMethod<bool>('requestPinWidget');
-      return ok ?? false;
+      return await _channel.invokeMethod<bool>('hasPinnedWidget') ?? false;
     } catch (_) {
       return false;
+    }
+  }
+
+  Future<String> requestPinWidget() async {
+    if (!Platform.isAndroid) return 'unsupported';
+    try {
+      final status = await _channel.invokeMethod<String>('requestPinWidget');
+      return status ?? 'unsupported';
+    } catch (_) {
+      return 'unsupported';
     }
   }
 

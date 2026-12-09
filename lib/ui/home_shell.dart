@@ -30,6 +30,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   bool _loadingWeather = false;
   SystemStats _stats = const SystemStats();
   bool _batteryUnrestricted = false;
+  bool _hasPinnedWidget = false;
   List<int> _systemWallpaperColors = const [];
 
   Timer? _statsTimer;
@@ -57,6 +58,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       }
       _checkBatteryStatus();
       _refreshWallpaperColors();
+      _refreshPinnedWidgetStatus();
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden) {
@@ -86,6 +88,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final stats = await _bridge.getSystemStats();
     final batteryOk = await _bridge.isIgnoringBatteryOptimizations();
     final wallpaperColors = await _bridge.getSystemWallpaperColors();
+    final hasWidget = await _bridge.hasPinnedWidget();
 
     if (mounted) {
       setState(() {
@@ -95,6 +98,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         _useGps = useGps;
         _stats = stats;
         _batteryUnrestricted = batteryOk;
+        _hasPinnedWidget = hasWidget;
         _systemWallpaperColors = wallpaperColors;
       });
     }
@@ -137,6 +141,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final colors = await _bridge.getSystemWallpaperColors();
     if (mounted && colors.isNotEmpty) {
       setState(() => _systemWallpaperColors = colors);
+    }
+  }
+
+  Future<void> _refreshPinnedWidgetStatus() async {
+    final hasWidget = await _bridge.hasPinnedWidget();
+    if (mounted && hasWidget != _hasPinnedWidget) {
+      setState(() => _hasPinnedWidget = hasWidget);
     }
   }
 
@@ -186,9 +197,19 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   Future<void> _pinWidget() async {
     await _bridge.saveAndSyncConfig(_config, weather: _weather);
-    final pinned = await _bridge.requestPinWidget();
+    final status = await _bridge.requestPinWidget();
+    await _refreshPinnedWidgetStatus();
     if (!mounted) return;
-    if (!pinned) {
+    if (status == 'replaced') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Đã thay thế Widget cũ trên màn hình chính!'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    if (status == 'unsupported') {
       showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -248,6 +269,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               weather: _weather,
               stats: _stats,
               systemWallpaperColors: _systemWallpaperColors,
+              hasPinnedWidget: _hasPinnedWidget,
               isVisible: _tabIndex == 0,
               onConfigChanged: _updateConfig,
               onPinWidget: _pinWidget,

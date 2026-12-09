@@ -512,10 +512,7 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                     } else 50
                     views.setInt(R.id.card_ram, "setBackgroundResource", cardBgRes)
                     views.setViewVisibility(R.id.card_ram, if (showRam) View.VISIBLE else View.GONE)
-                    views.setTextViewText(
-                        R.id.tv_ram,
-                        String.format(Locale.US, "%d%% (%.1fG)", ramPct, stats.ramUsedGb)
-                    )
+                    views.setTextViewText(R.id.tv_ram, "$ramPct%")
                     views.setTextColor(R.id.tv_ram, textColor)
                     views.setProgressBar(R.id.pb_ram, 100, ramPct, false)
 
