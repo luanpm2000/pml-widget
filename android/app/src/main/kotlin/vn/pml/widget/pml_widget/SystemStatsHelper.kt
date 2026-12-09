@@ -4,6 +4,8 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import android.os.Environment
 import android.os.StatFs
@@ -58,9 +60,21 @@ object SystemStatsHelper {
         )
     }
 
-    fun fetchAndSaveWeather(context: Context): Boolean {
+    fun fetchAndSaveWeather(context: Context, force: Boolean = false): Boolean {
+        var conn: HttpURLConnection? = null
         return try {
+            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val network = cm.activeNetwork ?: return false
+            val caps = cm.getNetworkCapabilities(network) ?: return false
+            if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return false
+
             val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
+            val nowMs = System.currentTimeMillis()
+            val lastUpdate = prefs.getLong("weather_updated_ms", 0L)
+            if (!force && nowMs - lastUpdate < 20 * 60 * 1000L) {
+                return false
+            }
+
             val lat = readDoubleSafe(prefs.all["weather_lat"], 21.0285)
             val lon = readDoubleSafe(prefs.all["weather_lon"], 105.8542)
 
@@ -72,9 +86,9 @@ object SystemStatsHelper {
                 lat,
                 lon
             )
-            val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 8000
-                readTimeout = 8000
+            conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 7000
+                readTimeout = 7000
                 requestMethod = "GET"
             }
             if (conn.responseCode != 200) return false
@@ -112,11 +126,14 @@ object SystemStatsHelper {
                 putInt("weather_humidity", humidity)
                 putString("weather_wind", "$wind km/h")
                 putString("weather_daily_json", dailyArr.toString())
+                putLong("weather_updated_ms", nowMs)
                 apply()
             }
             true
         } catch (_: Exception) {
             false
+        } finally {
+            conn?.disconnect()
         }
     }
 

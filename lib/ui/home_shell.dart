@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:home_widget/home_widget.dart';
 import '../models/weather_data.dart';
 import '../models/widget_config.dart';
 import '../services/notes_service.dart';
@@ -33,7 +32,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   bool _batteryUnrestricted = false;
 
   Timer? _statsTimer;
-  StreamSubscription<Uri?>? _widgetClickSub;
 
   @override
   void initState() {
@@ -46,7 +44,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _statsTimer?.cancel();
-    _widgetClickSub?.cancel();
     super.dispose();
   }
 
@@ -54,7 +51,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _startStatsTimer();
-      _refreshSystemStats();
+      if (_tabIndex == 0 || _tabIndex == 3) {
+        _refreshSystemStats();
+      }
       _checkBatteryStatus();
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
@@ -66,6 +65,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   void _startStatsTimer() {
     _statsTimer?.cancel();
+    _statsTimer = null;
+    if (_tabIndex != 0 && _tabIndex != 3) return;
     _statsTimer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (_tabIndex == 0 || _tabIndex == 3) {
         _refreshSystemStats();
@@ -74,7 +75,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 
   Future<void> _bootstrap() async {
-    await _bridge.init();
+    await _bridge.init(onTabRequested: _handleTabName);
 
     final loadedCfg = await _bridge.loadConfig();
     final cachedWeather = await _weatherService.loadCachedWeather();
@@ -97,20 +98,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     await _bridge.saveAndSyncConfig(loadedCfg, weather: cachedWeather);
 
     // Lắng nghe chạm từ Widget
-    try {
-      final initialUri = await HomeWidget.initiallyLaunchedFromHomeWidget();
-      _handleWidgetUri(initialUri);
-      _widgetClickSub = HomeWidget.widgetClicked.listen(_handleWidgetUri);
-    } catch (_) {}
+    final initialTab = await _bridge.getInitialTab();
+    _handleTabName(initialTab);
 
     _startStatsTimer();
 
     await _refreshWeather();
   }
 
-  void _handleWidgetUri(Uri? uri) {
-    if (uri == null || !mounted) return;
-    final tab = uri.queryParameters['tab'] ?? uri.host;
+  void _handleTabName(String? tab) {
+    if (tab == null || !mounted) return;
     int? target;
     if (tab == 'weather') target = 1;
     if (tab == 'calendar') target = 2;
@@ -118,6 +115,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (tab == 'widget') target = 0;
     if (target != null && mounted) {
       setState(() => _tabIndex = target!);
+      _startStatsTimer();
     }
   }
 
@@ -238,6 +236,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               config: _config,
               weather: _weather,
               stats: _stats,
+              isVisible: _tabIndex == 0,
               onConfigChanged: _updateConfig,
               onPinWidget: _pinWidget,
               onRefreshAll: () async {
@@ -288,7 +287,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               : Colors.white.withValues(alpha: 0.88),
           indicatorColor: const Color(0xFF0EA5E9).withValues(alpha: 0.2),
           selectedIndex: _tabIndex,
-          onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
+          onDestinationSelected: (idx) {
+            setState(() => _tabIndex = idx);
+            if (idx == 0 || idx == 3) {
+              _refreshSystemStats();
+              _startStatsTimer();
+            } else {
+              _statsTimer?.cancel();
+              _statsTimer = null;
+            }
+          },
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.widgets_outlined),

@@ -8,6 +8,7 @@ class WidgetStudioTab extends StatefulWidget {
   final WidgetConfig config;
   final WeatherData? weather;
   final SystemStats stats;
+  final bool isVisible;
   final ValueChanged<WidgetConfig> onConfigChanged;
   final VoidCallback onPinWidget;
   final VoidCallback onRefreshAll;
@@ -17,6 +18,7 @@ class WidgetStudioTab extends StatefulWidget {
     required this.config,
     required this.weather,
     required this.stats,
+    this.isVisible = true,
     required this.onConfigChanged,
     required this.onPinWidget,
     required this.onRefreshAll,
@@ -101,6 +103,7 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
           weather: widget.weather,
           stats: widget.stats,
           wallpaperIndex: _wallpaperIndex,
+          isVisible: widget.isVisible,
         ),
         const SizedBox(height: 14),
         DecoratedBox(

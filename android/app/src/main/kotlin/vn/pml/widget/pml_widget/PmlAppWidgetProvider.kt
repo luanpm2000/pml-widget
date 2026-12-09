@@ -14,7 +14,6 @@ import android.os.Bundle
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
-import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import org.json.JSONArray
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -108,7 +107,7 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                 options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180)?.takeIf { it > 0 } ?: 180
             }
 
-            val maxSide = 440f
+            val maxSide = 360f
             val scaleFactor = maxSide / maxOf(wDp, hDp).toFloat()
             val bmpW = (wDp * scaleFactor).toInt().coerceAtLeast(160)
             val bmpH = (hDp * scaleFactor).toInt().coerceAtLeast(120)
@@ -415,10 +414,16 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
 
             if (tapToOpen) {
                 fun tabIntent(tab: String): PendingIntent {
-                    return HomeWidgetLaunchIntent.getActivity(
+                    val launch = Intent(context, MainActivity::class.java).apply {
+                        action = Intent.ACTION_VIEW
+                        data = Uri.parse("pmlwidget://open?tab=$tab")
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    }
+                    return PendingIntent.getActivity(
                         context,
-                        MainActivity::class.java,
-                        Uri.parse("pmlwidget://open?tab=$tab")
+                        tab.hashCode(),
+                        launch,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
                 }
                 views.setOnClickPendingIntent(R.id.widget_root, tabIntent("widget"))
@@ -614,7 +619,7 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                 val pending = goAsync()
                 Thread {
                     try {
-                        if (SystemStatsHelper.fetchAndSaveWeather(context)) {
+                        if (SystemStatsHelper.fetchAndSaveWeather(context, force = true)) {
                             updateAllWidgets(context)
                         }
                     } finally {

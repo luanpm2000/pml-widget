@@ -1,5 +1,6 @@
 import 'dart:convert';
-import 'package:geolocator/geolocator.dart';
+import 'dart:io';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/weather_data.dart';
@@ -8,6 +9,7 @@ class WeatherService {
   static const String _cacheKey = 'cached_weather_v1';
   static const String _cityPrefKey = 'selected_city_v1';
   static const String _useGpsPrefKey = 'weather_use_gps_v1';
+  static const MethodChannel _channel = MethodChannel('vn.pml.widget/system');
 
   static const List<CityPreset> vietnamCities = [
     CityPreset('Hà Nội', 21.0285, 105.8542),
@@ -73,29 +75,15 @@ class WeatherService {
   }
 
   Future<({double lat, double lon, String name})?> tryResolveGpsLocation() async {
+    if (!Platform.isAndroid) return null;
     try {
-      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) return null;
-
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        return null;
-      }
-
-      Position? pos = await Geolocator.getLastKnownPosition();
-      pos ??= await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.low,
-          timeLimit: Duration(seconds: 8),
-        ),
-      );
-
-      final name = await reverseGeocodeVi(pos.latitude, pos.longitude);
-      return (lat: pos.latitude, lon: pos.longitude, name: name);
+      final res = await _channel.invokeMethod<Map<dynamic, dynamic>>('getCoarseLocation');
+      if (res == null) return null;
+      final lat = (res['lat'] as num?)?.toDouble();
+      final lon = (res['lon'] as num?)?.toDouble();
+      if (lat == null || lon == null) return null;
+      final name = await reverseGeocodeVi(lat, lon);
+      return (lat: lat, lon: lon, name: name);
     } catch (_) {
       return null;
     }

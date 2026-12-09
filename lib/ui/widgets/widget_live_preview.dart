@@ -11,6 +11,7 @@ class WidgetLivePreview extends StatefulWidget {
   final WeatherData? weather;
   final SystemStats stats;
   final int wallpaperIndex;
+  final bool isVisible;
 
   const WidgetLivePreview({
     super.key,
@@ -18,27 +19,65 @@ class WidgetLivePreview extends StatefulWidget {
     required this.weather,
     required this.stats,
     this.wallpaperIndex = 0,
+    this.isVisible = true,
   });
 
   @override
   State<WidgetLivePreview> createState() => _WidgetLivePreviewState();
 }
 
-class _WidgetLivePreviewState extends State<WidgetLivePreview> {
-  late Timer _timer;
+class _WidgetLivePreviewState extends State<WidgetLivePreview>
+    with WidgetsBindingObserver {
+  Timer? _timer;
   DateTime _now = DateTime.now();
+  bool _isResumed = true;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+    WidgetsBinding.instance.addObserver(this);
+    _rescheduleTimer();
+  }
+
+  @override
+  void didUpdateWidget(covariant WidgetLivePreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isVisible != widget.isVisible ||
+        oldWidget.config.showSeconds != widget.config.showSeconds) {
+      if (widget.isVisible && !oldWidget.isVisible) {
+        _now = DateTime.now();
+      }
+      _rescheduleTimer();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final resumed = state == AppLifecycleState.resumed;
+    if (_isResumed == resumed) return;
+    _isResumed = resumed;
+    if (resumed && mounted) {
+      setState(() => _now = DateTime.now());
+    }
+    _rescheduleTimer();
+  }
+
+  void _rescheduleTimer() {
+    _timer?.cancel();
+    _timer = null;
+    if (!widget.isVisible || !_isResumed) return;
+    final period = widget.config.showSeconds
+        ? const Duration(seconds: 1)
+        : const Duration(seconds: 15);
+    _timer = Timer.periodic(period, (_) {
       if (mounted) setState(() => _now = DateTime.now());
     });
   }
 
   @override
   void dispose() {
-    _timer.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
     super.dispose();
   }
 

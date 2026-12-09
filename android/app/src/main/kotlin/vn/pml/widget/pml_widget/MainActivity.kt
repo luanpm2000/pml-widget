@@ -6,6 +6,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -18,94 +20,203 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val channelName = "vn.pml.widget/system"
+    private var methodChannel: MethodChannel? = null
+    private var pendingLocationResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
-            .setMethodCallHandler { call, result ->
-                try {
-                    when (call.method) {
-                        "getSystemStats" -> {
-                            val s = SystemStatsHelper.readStats(this)
-                            result.success(
-                                mapOf(
-                                    "batteryLevel" to s.batteryLevel,
-                                    "isCharging" to s.isCharging,
-                                    "batteryTempC" to s.batteryTempC,
-                                    "ramUsedGb" to s.ramUsedGb,
-                                    "ramTotalGb" to s.ramTotalGb,
-                                    "storageFreeGb" to s.storageFreeGb,
-                                    "storageTotalGb" to s.storageTotalGb
-                                )
+        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
+        methodChannel = channel
+
+        channel.setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "getSystemStats" -> {
+                        val s = SystemStatsHelper.readStats(this)
+                        result.success(
+                            mapOf(
+                                "batteryLevel" to s.batteryLevel,
+                                "isCharging" to s.isCharging,
+                                "batteryTempC" to s.batteryTempC,
+                                "ramUsedGb" to s.ramUsedGb,
+                                "ramTotalGb" to s.ramTotalGb,
+                                "storageFreeGb" to s.storageFreeGb,
+                                "storageTotalGb" to s.storageTotalGb
                             )
-                        }
-                        "refreshWidgets" -> {
-                            PmlAppWidgetProvider.updateAllWidgets(this)
-                            result.success(true)
-                        }
-                        "setRealtimeService" -> {
-                            val enabled = call.argument<Boolean>("enabled") ?: true
+                        )
+                    }
+                    "saveWidgetPayload" -> {
+                        val data = call.arguments as? Map<*, *>
+                        if (data != null) {
                             val prefs = getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
-                            prefs.edit().putBoolean("cfg_realtimeService", enabled).apply()
-                            WidgetRealtimeService.syncServiceState(this)
-                            result.success(true)
-                        }
-                        "requestPinWidget" -> {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                val manager = AppWidgetManager.getInstance(this)
-                                val provider = ComponentName(this, PmlAppWidgetProvider::class.java)
-                                if (manager.isRequestPinAppWidgetSupported) {
-                                    val ok = manager.requestPinAppWidget(provider, null, null)
-                                    result.success(ok)
-                                } else {
-                                    result.success(false)
+                            val editor = prefs.edit()
+                            for ((k, v) in data) {
+                                val key = k?.toString() ?: continue
+                                when (v) {
+                                    is Boolean -> editor.putBoolean(key, v)
+                                    is Int -> editor.putInt(key, v)
+                                    is Long -> editor.putLong(key, v)
+                                    is Double -> editor.putFloat(key, v.toFloat())
+                                    is Float -> editor.putFloat(key, v)
+                                    is String -> editor.putString(key, v)
                                 }
+                            }
+                            editor.apply()
+                        }
+                        WidgetRealtimeService.syncServiceState(this)
+                        PmlAppWidgetProvider.updateAllWidgets(this)
+                        result.success(true)
+                    }
+                    "refreshWidgets" -> {
+                        PmlAppWidgetProvider.updateAllWidgets(this)
+                        result.success(true)
+                    }
+                    "setRealtimeService" -> {
+                        val enabled = call.argument<Boolean>("enabled") ?: false
+                        val prefs = getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
+                        prefs.edit().putBoolean("cfg_realtimeService", enabled).apply()
+                        WidgetRealtimeService.syncServiceState(this)
+                        result.success(true)
+                    }
+                    "getInitialTab" -> {
+                        result.success(extractTabFromIntent(intent))
+                    }
+                    "getCoarseLocation" -> {
+                        handleCoarseLocationRequest(result)
+                    }
+                    "requestPinWidget" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            val manager = AppWidgetManager.getInstance(this)
+                            val provider = ComponentName(this, PmlAppWidgetProvider::class.java)
+                            if (manager.isRequestPinAppWidgetSupported) {
+                                val ok = manager.requestPinAppWidget(provider, null, null)
+                                result.success(ok)
                             } else {
                                 result.success(false)
                             }
+                        } else {
+                            result.success(false)
                         }
-                        "isIgnoringBatteryOptimizations" -> {
-                            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-                            result.success(pm.isIgnoringBatteryOptimizations(packageName))
-                        }
-                        "requestIgnoreBatteryOptimizations" -> {
-                            try {
-                                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                                    data = Uri.parse("package:$packageName")
-                                }
-                                startActivity(intent)
-                            } catch (_: Exception) {
-                                val fallback = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                                startActivity(fallback)
-                            }
-                            result.success(true)
-                        }
-                        "requestNotificationPermission" -> {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                if (ContextCompat.checkSelfPermission(
-                                        this,
-                                        Manifest.permission.POST_NOTIFICATIONS
-                                    ) != PackageManager.PERMISSION_GRANTED
-                                ) {
-                                    ActivityCompat.requestPermissions(
-                                        this,
-                                        arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                                        2001
-                                    )
-                                }
-                            }
-                            result.success(true)
-                        }
-                        "syncReminders" -> {
-                            val notesJson = call.argument<String>("notesJson") ?: "[]"
-                            ReminderReceiver.syncRemindersFromJson(this, notesJson)
-                            result.success(true)
-                        }
-                        else -> result.notImplemented()
                     }
-                } catch (e: Exception) {
-                    result.error("NATIVE_ERROR", e.message, null)
+                    "isIgnoringBatteryOptimizations" -> {
+                        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                        result.success(pm.isIgnoringBatteryOptimizations(packageName))
+                    }
+                    "requestIgnoreBatteryOptimizations" -> {
+                        try {
+                            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                                data = Uri.parse("package:$packageName")
+                            }
+                            startActivity(intent)
+                        } catch (_: Exception) {
+                            val fallback = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                            startActivity(fallback)
+                        }
+                        result.success(true)
+                    }
+                    "requestNotificationPermission" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            if (ContextCompat.checkSelfPermission(
+                                    this,
+                                    Manifest.permission.POST_NOTIFICATIONS
+                                ) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                ActivityCompat.requestPermissions(
+                                    this,
+                                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                                    2001
+                                )
+                            }
+                        }
+                        result.success(true)
+                    }
+                    "syncReminders" -> {
+                        val notesJson = call.argument<String>("notesJson") ?: "[]"
+                        ReminderReceiver.syncRemindersFromJson(this, notesJson)
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch (e: Exception) {
+                result.error("NATIVE_ERROR", e.message, null)
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val tab = extractTabFromIntent(intent)
+        if (tab != null) {
+            methodChannel?.invokeMethod("onWidgetTab", tab)
+        }
+    }
+
+    private fun extractTabFromIntent(intent: Intent?): String? {
+        val data = intent?.data ?: return null
+        if (data.scheme != "pmlwidget") return null
+        return data.getQueryParameter("tab") ?: data.host
+    }
+
+    private fun handleCoarseLocationRequest(result: MethodChannel.Result) {
+        if (ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingLocationResult?.success(null)
+            pendingLocationResult = result
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION),
+                2002
+            )
+            return
+        }
+        result.success(readFastNetworkLocation())
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 2002) {
+            val pending = pendingLocationResult
+            pendingLocationResult = null
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                pending?.success(readFastNetworkLocation())
+            } else {
+                pending?.success(null)
+            }
+        }
+    }
+
+    @Suppress("MissingPermission")
+    private fun readFastNetworkLocation(): Map<String, Double>? {
+        return try {
+            val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            val providers = listOf(
+                LocationManager.NETWORK_PROVIDER,
+                LocationManager.PASSIVE_PROVIDER,
+                LocationManager.GPS_PROVIDER
+            )
+            var best: Location? = null
+            for (p in providers) {
+                if (!lm.isProviderEnabled(p)) continue
+                val loc = lm.getLastKnownLocation(p) ?: continue
+                if (best == null || loc.time > best.time) {
+                    best = loc
                 }
             }
+            if (best != null) {
+                mapOf("lat" to best.latitude, "lon" to best.longitude)
+            } else {
+                null
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 }

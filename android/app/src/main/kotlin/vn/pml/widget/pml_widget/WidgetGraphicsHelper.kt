@@ -9,10 +9,14 @@ import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
+import android.util.LruCache
 import kotlin.math.cos
 import kotlin.math.sin
 
 object WidgetGraphicsHelper {
+
+    private val bgCache = LruCache<String, Bitmap>(2)
+    private val iconCache = LruCache<String, Bitmap>(6)
 
     fun createBackgroundBitmap(
         widthPx: Int,
@@ -25,6 +29,9 @@ object WidgetGraphicsHelper {
     ): Bitmap {
         val w = widthPx.coerceAtLeast(160)
         val h = heightPx.coerceAtLeast(120)
+        val key = "$w|$h|$appearance|$glassOpacity|${cornerRadiusPx.toInt()}|$customBgColor|$isNightFallback"
+        bgCache.get(key)?.takeIf { !it.isRecycled }?.let { return it }
+
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         val pad = 1.5f
@@ -116,11 +123,14 @@ object WidgetGraphicsHelper {
             }
             canvas.drawRoundRect(rect, r, r, sheenPaint)
         }
+        bgCache.put(key, bmp)
         return bmp
     }
 
     fun createWeatherIconBitmap(wmoCode: Int, isDay: Boolean, sizePx: Int): Bitmap {
         val s = sizePx.coerceAtLeast(48)
+        val key = "$wmoCode|$isDay|$s"
+        iconCache.get(key)?.takeIf { !it.isRecycled }?.let { return it }
         val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         val f = s / 100f
@@ -152,6 +162,7 @@ object WidgetGraphicsHelper {
             drawCloud(canvas, 45f * f, 58f * f, 0.98f * f, dark = false)
         }
 
+        iconCache.put(key, bmp)
         return bmp
     }
 

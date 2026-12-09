@@ -73,10 +73,10 @@ class WidgetRealtimeService : Service() {
             PmlAppWidgetProvider.updateAllWidgets(this@WidgetRealtimeService)
 
             val nowMs = System.currentTimeMillis()
-            if (nowMs - lastWeatherFetchMs >= 10 * 60 * 1000L) {
+            if (nowMs - lastWeatherFetchMs >= 20 * 60 * 1000L) {
                 lastWeatherFetchMs = nowMs
                 Thread {
-                    if (SystemStatsHelper.fetchAndSaveWeather(this@WidgetRealtimeService)) {
+                    if (SystemStatsHelper.fetchAndSaveWeather(this@WidgetRealtimeService, force = false)) {
                         PmlAppWidgetProvider.updateAllWidgets(this@WidgetRealtimeService)
                     }
                 }.start()

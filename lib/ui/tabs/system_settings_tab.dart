@@ -91,7 +91,7 @@ class SystemSettingsTab extends StatelessWidget {
               SwitchListTile(
                 title: const Text('Cập nhật liên tục'),
                 subtitle: const Text(
-                  'Tắt để tiết kiệm RAM. Đồng hồ vẫn tự nhảy, số liệu cập nhật mỗi 15 phút.',
+                  'Tắt để tiết kiệm RAM & pin. Đồng hồ vẫn tự nhảy, số liệu tự làm mới mỗi 30 phút khi mở màn hình.',
                 ),
                 value: config.realtimeServiceEnabled,
                 onChanged: (v) =>
