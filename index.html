@@ -1,115 +1,542 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>PML Widget – Widget Lịch Việt, Thời tiết &amp; Thông số máy cho Android</title>
+  <meta name="description" content="Tải PML Widget APK miễn phí, không cần key kích hoạt: 5 kiểu bố cục, Liquid Glass, bảng màu tự do, Lịch Âm Dương Việt Nam (UTC+7), Thời tiết và Pin · Nhiệt độ · RAM · Bộ nhớ.">
+  <link rel="icon" type="image/png" href="./assets/app_icon.png">
+  <link rel="apple-touch-icon" href="./assets/app_icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PML Widget – Widget Lịch Việt &amp; Thời tiết cho Android">
+  <meta property="og:description" content="Miễn phí 100%, không cần key. 5 kiểu Widget, Liquid Glass, bảng màu tự do và Lịch Âm Dương Việt Nam.">
+  <meta property="og:image" content="./assets/app_icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #070c1b;
-      --card: rgba(255, 255, 255, 0.06);
-      --line: rgba(148, 163, 208, 0.2);
-      --text: #eef3ff;
-      --muted: #a3b2d4;
+      --bg: #071022;
+      --bg-grad-1: rgba(14, 165, 233, 0.22);
+      --bg-grad-2: rgba(99, 102, 241, 0.22);
+      --card: rgba(15, 23, 42, 0.68);
+      --card-2: rgba(255, 255, 255, 0.05);
+      --line: rgba(148, 163, 208, 0.20);
+      --tx: #eef4ff;
+      --mu: #9fb0d4;
+      --nav: rgba(7, 16, 34, 0.84);
       --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --shadow: 0 22px 60px rgba(0, 0, 0, 0.35);
+    }
+    :root[data-theme="light"] {
+      --bg: #f1f7ff;
+      --bg-grad-1: rgba(14, 165, 233, 0.16);
+      --bg-grad-2: rgba(99, 102, 241, 0.14);
+      --card: rgba(255, 255, 255, 0.88);
+      --card-2: rgba(241, 245, 255, 0.9);
+      --line: rgba(15, 23, 42, 0.10);
+      --tx: #0f172a;
+      --mu: #475569;
+      --nav: rgba(241, 247, 255, 0.88);
+      --accent: #0284c7;
+      --accent-2: #4f46e5;
+      --shadow: 0 18px 46px rgba(15, 23, 42, 0.10);
     }
     * { box-sizing: border-box; margin: 0; }
+    html { scroll-behavior: smooth; scroll-padding-top: 76px; }
     body {
-      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-      background: radial-gradient(circle at 80% 0%, rgba(56, 189, 248, 0.18), transparent 45%),
-                  radial-gradient(circle at 10% 70%, rgba(99, 102, 241, 0.18), transparent 45%),
-                  var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      line-height: 1.6;
-      padding: 32px 16px 64px;
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background:
+        radial-gradient(ellipse at 82% -8%, var(--bg-grad-1), transparent 46%),
+        radial-gradient(ellipse at 8% 38%, var(--bg-grad-2), transparent 42%),
+        var(--bg);
+      color: var(--tx);
+      line-height: 1.65;
+      overflow-x: hidden;
     }
-    .wrap { max-width: 780px; margin: 0 auto; }
-    .badge {
-      display: inline-block;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: var(--accent);
-      font-size: 13px;
-      font-weight: 700;
-      margin-bottom: 14px;
+    a { color: inherit; text-decoration: none; }
+    .w { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+    /* Navbar */
+    nav {
+      position: sticky; top: 0; z-index: 20;
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      background: var(--nav); border-bottom: 1px solid var(--line);
     }
-    h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 800; line-height: 1.15; margin-bottom: 14px; }
-    .lead { color: var(--muted); font-size: 16px; margin-bottom: 26px; }
-    .cta-box {
-      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 36px;
+    nav .w {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 66px; gap: 14px;
     }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; }
+    .brand img { width: 36px; height: 36px; border-radius: 10px; box-shadow: 0 6px 18px rgba(14, 165, 233, 0.35); }
+    .nav-links { display: flex; align-items: center; gap: 22px; font-size: 0.92rem; color: var(--mu); font-weight: 600; }
+    .nav-links a:hover { color: var(--accent); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+
     .btn {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 15px 26px; border-radius: 14px; text-decoration: none;
-      font-weight: 700; font-size: 16px; color: #fff;
-      background: linear-gradient(120deg, #2563eb, #0ea5e9);
-      box-shadow: 0 12px 30px rgba(37, 99, 235, 0.35);
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 13px 24px; border-radius: 14px; border: 0; cursor: pointer;
+      font: inherit; font-weight: 700; transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-pri {
+      background: linear-gradient(120deg, #0ea5e9, #6366f1);
+      color: #fff;
+      box-shadow: 0 12px 28px rgba(14, 165, 233, 0.32);
     }
     .btn-sec {
+      background: var(--card-2); color: var(--tx);
+      border: 1px solid var(--line); backdrop-filter: blur(10px);
+    }
+    .btn-sm { padding: 9px 15px; font-size: 0.88rem; border-radius: 11px; }
+    .icon-btn {
+      width: 38px; height: 38px; padding: 0; border-radius: 11px;
+      background: var(--card-2); border: 1px solid var(--line); color: var(--tx);
+      cursor: pointer; font-size: 1rem;
+    }
+
+    /* Hero */
+    .hero { padding: 56px 0 68px; }
+    .hero-grid {
+      display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 38px; align-items: center;
+    }
+    .pill {
       display: inline-flex; align-items: center; gap: 8px;
-      padding: 15px 22px; border-radius: 14px; text-decoration: none;
-      font-weight: 600; font-size: 15px; color: var(--text);
-      background: var(--card); border: 1px solid var(--line);
+      padding: 6px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+      background: rgba(14, 165, 233, 0.14); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-bottom: 16px;
     }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    h1 {
+      font-size: clamp(2.1rem, 4.6vw, 3.35rem);
+      font-weight: 800; line-height: 1.12; letter-spacing: -0.04em;
+      margin-bottom: 16px;
+    }
+    .grad {
+      background: linear-gradient(120deg, #38bdf8 0%, #818cf8 55%, #c084fc 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .lead { color: var(--mu); font-size: 1.03rem; margin-bottom: 26px; max-width: 540px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    .meta-note { font-size: 0.85rem; color: var(--mu); }
+
+    /* Interactive Widget Preview */
+    .preview-shell {
+      background: var(--card); border: 1px solid var(--line); border-radius: 26px;
+      padding: 18px; box-shadow: var(--shadow); backdrop-filter: blur(18px);
+    }
+    .preview-controls {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; justify-content: center;
+    }
+    .chip {
+      padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+      border: 1px solid var(--line); background: var(--card-2); color: var(--mu);
+      cursor: pointer; transition: all .15s ease;
+    }
+    .chip.active {
+      background: linear-gradient(120deg, #0ea5e9, #6366f1); color: #fff; border-color: transparent;
+    }
+    .wallpaper-box {
+      border-radius: 22px; padding: 18px;
+      background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 55%, #06b6d4 100%);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12);
+    }
+    .widget-box {
+      border-radius: 22px; padding: 16px; transition: all .25s ease;
+      color: #fff; border: 1px solid rgba(255,255,255,0.28);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      background: rgba(20, 32, 60, 0.42);
+    }
+    .widget-box.light {
+      background: rgba(255, 255, 255, 0.94); color: #0f172a;
+      border-color: rgba(15, 23, 42, 0.08);
+    }
+    .widget-box.dark {
+      background: rgba(13, 19, 36, 0.94); color: #fff;
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+    .w-top { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+    .w-clock { font-size: 2.55rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+    .w-date { font-size: 0.84rem; font-weight: 700; margin-top: 6px; }
+    .w-lunar { font-size: 0.78rem; opacity: 0.78; margin-top: 2px; }
+    .w-weather { text-align: right; }
+    .w-temp { font-size: 1.35rem; font-weight: 800; }
+    .w-loc { font-size: 0.78rem; opacity: 0.8; }
+    .w-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+    .w-stat {
+      padding: 8px 10px; border-radius: 12px;
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.15);
+    }
+    .widget-box.light .w-stat {
+      background: rgba(226, 234, 248, 0.8); border-color: rgba(15, 23, 42, 0.08);
+    }
+    .w-stat-lbl { font-size: 0.66rem; font-weight: 800; opacity: 0.85; }
+    .w-stat-val { font-size: 0.92rem; font-weight: 800; margin: 1px 0 4px; }
+    .w-bar { height: 4px; border-radius: 4px; background: rgba(148,163,184,0.3); overflow: hidden; }
+    .w-bar > span { display: block; height: 100%; border-radius: 4px; }
+    .w-week {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 12px; text-align: center;
+      font-size: 0.72rem;
+    }
+    .w-day { padding: 5px 2px; border-radius: 10px; }
+    .w-day.today { background: #2563eb; color: #fff; font-weight: 700; }
+
+    .flip-row { display: flex; align-items: center; gap: 8px; }
+    .flip-tile {
+      flex: 1; text-align: center; padding: 14px 6px; border-radius: 14px;
+      font-size: 2.2rem; font-weight: 900; position: relative;
+      background: linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.08));
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+    .widget-box.light .flip-tile {
+      background: linear-gradient(180deg, #fff, #e2e8f0);
+      border-color: rgba(15,23,42,0.12);
+    }
+    .flip-tile::after {
+      content: ""; position: absolute; left: 6px; right: 6px; top: 50%; height: 2px;
+      background: rgba(0,0,0,0.22);
+    }
+
+    /* Sections */
+    section { padding: 72px 0; }
+    h2 { font-size: clamp(1.6rem, 3.6vw, 2.3rem); font-weight: 800; text-align: center; letter-spacing: -0.03em; }
+    .sub { text-align: center; color: var(--mu); max-width: 580px; margin: 10px auto 40px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
     .card {
-      background: var(--card); border: 1px solid var(--line);
-      border-radius: 18px; padding: 18px; backdrop-filter: blur(12px);
+      background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+      padding: 22px; backdrop-filter: blur(14px);
     }
-    .card h3 { font-size: 16px; margin-bottom: 6px; }
-    .card p { font-size: 13.5px; color: var(--muted); }
-    .steps { margin-top: 28px; }
-    .steps ol { padding-left: 20px; color: var(--muted); }
-    .steps li { margin-bottom: 8px; }
+    .card-ico {
+      width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+      font-size: 1.35rem; margin-bottom: 12px;
+      background: rgba(14, 165, 233, 0.14); border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+    .card h3 { font-size: 1.08rem; font-weight: 800; margin-bottom: 6px; }
+    .card p { font-size: 0.92rem; color: var(--mu); }
+
+    /* Download cards */
+    .dl-card {
+      display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .dl-tag {
+      display: inline-block; align-self: flex-start; padding: 4px 10px; border-radius: 8px;
+      font-size: 0.78rem; font-weight: 700; background: rgba(14, 165, 233, 0.16); color: var(--accent);
+    }
+
+    /* Steps & FAQ */
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .step-num {
+      width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+      font-weight: 800; color: #fff; margin-bottom: 10px;
+      background: linear-gradient(120deg, #0ea5e9, #6366f1);
+    }
+    details {
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+      padding: 16px 20px; margin-bottom: 12px;
+    }
+    summary { font-weight: 700; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+    details p { color: var(--mu); font-size: 0.92rem; margin-top: 10px; }
+
+    footer {
+      border-top: 1px solid var(--line); padding: 32px 0; text-align: center;
+      color: var(--mu); font-size: 0.9rem;
+    }
+
+    @media (max-width: 900px) {
+      .hero-grid, .grid-3, .grid-2, .steps { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+      .hero { padding: 36px 0 48px; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <span class="badge">Phiên bản 1.0.11 · Miễn phí · Không cần Key</span>
-    <h1>PML Widget cho Android</h1>
-    <p class="lead">
-      Widget màn hình chính với 5 kiểu bố cục, diện mạo Liquid Glass / Chuẩn sáng / Chuẩn tối,
-      Lịch Âm Dương Việt Nam (UTC+7), Thời tiết Open-Meteo và thông số Pin · Nhiệt độ · RAM · Bộ nhớ realtime.
-    </p>
-
-    <div class="cta-box">
-      <a class="btn" href="https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.11-arm64.apk" download>
-        ⬇ Tải file APK cho máy 64-bit (v1.0.11 · 24.0 MB)
+  <nav>
+    <div class="w">
+      <a class="brand" href="#">
+        <img src="./assets/app_icon.png" alt="PML Widget">
+        <span>PML Widget</span>
       </a>
-      <a class="btn-sec" href="https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.11-armeabi-v7a.apk" download>
-        Bản 32-bit (21.6 MB)
-      </a>
-      <a class="btn-sec" href="https://github.com/luanpm2000/pml-widget">
-        Xem mã nguồn GitHub
-      </a>
-    </div>
-
-    <div class="grid">
-      <div class="card">
-        <h3>🪟 5 Kiểu &amp; Liquid Glass</h3>
-        <p>Thông số hệ thống, Cổ điển, Đơn giản, Kết hợp, HTC Pro đồng hồ lật. Kéo độ trong suốt 0–100% và bo góc tuỳ ý.</p>
+      <div class="nav-links">
+        <a href="#tinh-nang">Tính năng</a>
+        <a href="#tai-xuong">Tải APK</a>
+        <a href="#cai-dat">Cài đặt</a>
+        <a href="#hoi-dap">Hỏi đáp</a>
       </div>
-      <div class="card">
-        <h3>📅 Lịch Âm Dương Việt Nam</h3>
-        <p>Tính chuẩn theo múi giờ UTC+7 (offline 100%), Can Chi, Giờ Hoàng Đạo, Ngày Tốt/Xấu, Ghi chú &amp; Nhắc thông báo.</p>
-      </div>
-      <div class="card">
-        <h3>⛅ Thời tiết &amp; Pin/RAM</h3>
-        <p>Dự báo theo giờ và 7 ngày (không cần API key), kèm theo dõi pin, nhiệt độ máy, RAM và dung lượng trống.</p>
+      <div class="nav-actions">
+        <button class="icon-btn" id="themeBtn" title="Đổi giao diện Sáng / Tối">🌓</button>
+        <a class="btn btn-pri btn-sm" href="./downloads/pml-widget-v1.0.11-arm64.apk" download="pml-widget-v1.0.11-arm64.apk">⬇ Tải APK</a>
       </div>
     </div>
+  </nav>
 
-    <div class="card steps">
-      <h3>Hướng dẫn cài đặt trên Android</h3>
-      <ol>
-        <li>Bấm nút <strong>Tải file APK</strong> ở trên để tải <code>pml-widget-v1.0.0.apk</code> về máy.</li>
-        <li>Mở file vừa tải; nếu máy hỏi, chọn <strong>Cho phép cài từ nguồn này</strong>.</li>
-        <li>Mở app <strong>PML Widget</strong>, chọn kiểu giao diện rồi bấm <strong>Thêm Widget ra màn hình chính</strong>.</li>
-      </ol>
+  <main>
+    <section class="hero">
+      <div class="w hero-grid">
+        <div>
+          <span class="pill">Phiên bản 1.0.11 · Miễn phí · Không cần Key</span>
+          <h1>Widget <span class="grad">Lịch Việt &amp; Thời tiết</span> cho màn hình chính</h1>
+          <p class="lead">
+            5 kiểu bố cục hiện đại, kính lỏng Liquid Glass, bảng màu tự do 16 triệu+ màu,
+            Lịch Âm Dương Việt Nam (UTC+7), thời tiết theo giờ &amp; 7 ngày và thông số Pin · Nhiệt độ · RAM · Bộ nhớ.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-pri" href="./downloads/pml-widget-v1.0.11-arm64.apk" download="pml-widget-v1.0.11-arm64.apk">
+              ⬇ Tải trực tiếp APK (64-bit · 24.0 MB)
+            </a>
+            <a class="btn btn-sec" href="#tai-xuong">Xem các bản tải</a>
+          </div>
+          <p class="meta-note">
+            Android 8.0 trở lên · Mở khoá sẵn mọi tính năng · Tiết kiệm RAM tối đa
+          </p>
+        </div>
+
+        <div class="preview-shell">
+          <div class="preview-controls">
+            <button class="chip active" data-style="system">Thông số máy</button>
+            <button class="chip" data-style="htc">Đồng hồ lật</button>
+            <button class="chip" data-style="simple">Đơn giản</button>
+            <button class="chip active" data-app="liquid">Liquid Glass</button>
+            <button class="chip" data-app="light">Sáng</button>
+            <button class="chip" data-app="dark">Tối</button>
+          </div>
+          <div class="wallpaper-box">
+            <div class="widget-box" id="liveWidget"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tinh-nang">
+      <div class="w">
+        <h2>Tất cả trong một Widget gọn nhẹ</h2>
+        <p class="sub">Thiết kế tối ưu để hiển thị sắc nét ở mọi kích thước và hạn chế tối đa tiêu thụ RAM nền.</p>
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-ico">🪟</div>
+            <h3>5 kiểu bố cục &amp; Liquid Glass</h3>
+            <p>Chuyển đổi linh hoạt giữa Thông số máy, Cổ điển, Đơn giản, Kết hợp và Đồng hồ lật HTC; kéo độ mờ kính và bo góc tuỳ ý.</p>
+          </div>
+          <div class="card">
+            <div class="card-ico">🎨</div>
+            <h3>Bảng màu tự do HSV &amp; HEX</h3>
+            <p>Chạm nút tròn 7 sắc ngay trong app để chọn bất kỳ màu nền và màu chữ nào hợp với hình nền điện thoại của bạn.</p>
+          </div>
+          <div class="card">
+            <div class="card-ico">📅</div>
+            <h3>Lịch Âm Dương Việt Nam</h3>
+            <p>Tính chuẩn múi giờ UTC+7 (offline 100%), xem Can Chi, Giờ Hoàng Đạo, Ngày Tốt/Xấu, Hướng xuất hành và ghi chú nhắc lịch.</p>
+          </div>
+          <div class="card">
+            <div class="card-ico">⛅</div>
+            <h3>Thời tiết miễn phí</h3>
+            <p>Dữ liệu Open-Meteo không cần API key: nhiệt độ, độ ẩm, gió, dự báo 24 giờ và 7 ngày; hỗ trợ GPS hoặc chọn tỉnh/thành phố.</p>
+          </div>
+          <div class="card">
+            <div class="card-ico">📊</div>
+            <h3>Pin · Nhiệt độ · RAM · Ổ cứng</h3>
+            <p>Thẻ thông số có thanh tiến trình màu trực quan, dùng chữ vector thật nên không bị méo khi kéo to hay thu nhỏ.</p>
+          </div>
+          <div class="card">
+            <div class="card-ico">⚡</div>
+            <h3>Nhẹ RAM &amp; Tiết kiệm pin</h3>
+            <p>Đồng hồ dùng TextClock hệ thống (0 MB RAM nền), tắt dịch vụ nền liên tục mặc định và cập nhật nhẹ mỗi 15 phút.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tai-xuong">
+      <div class="w">
+        <h2>Tải file APK trực tiếp</h2>
+        <p class="sub">Bấm vào phiên bản phù hợp với điện thoại Android của bạn để tải thẳng về máy.</p>
+        <div class="grid-2">
+          <div class="card dl-card">
+            <div>
+              <span class="dl-tag">Khuyên dùng · 64-bit (ARM64)</span>
+              <h3 style="margin-top: 10px;">PML Widget v1.0.11 (arm64-v8a)</h3>
+              <p>Phù hợp hầu hết điện thoại Android đời mới (Samsung Galaxy S/A/Z, Xiaomi, OPPO, Vivo, Pixel...). Dung lượng 24.0 MB.</p>
+            </div>
+            <a class="btn btn-pri" href="./downloads/pml-widget-v1.0.11-arm64.apk" download="pml-widget-v1.0.11-arm64.apk">
+              ⬇ Tải bản 64-bit (.apk)
+            </a>
+          </div>
+          <div class="card dl-card">
+            <div>
+              <span class="dl-tag">Máy đời cũ · 32-bit (ARMv7)</span>
+              <h3 style="margin-top: 10px;">PML Widget v1.0.11 (armeabi-v7a)</h3>
+              <p>Dành cho các dòng điện thoại Android 32-bit đời cũ hơn. Dung lượng 21.6 MB.</p>
+            </div>
+            <a class="btn btn-sec" href="./downloads/pml-widget-v1.0.11-armeabi-v7a.apk" download="pml-widget-v1.0.11-armeabi-v7a.apk">
+              ⬇ Tải bản 32-bit (.apk)
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="cai-dat">
+      <div class="w">
+        <h2>Cài đặt chỉ trong 3 bước</h2>
+        <p class="sub">Không cần tạo tài khoản, không cần nhập key kích hoạt.</p>
+        <div class="steps">
+          <div class="card">
+            <div class="step-num">1</div>
+            <h3>Tải &amp; Cài đặt APK</h3>
+            <p>Bấm nút <strong>Tải bản 64-bit</strong> ở trên, mở file vừa tải và chọn <em>Cho phép cài từ nguồn này</em> nếu trình duyệt hỏi.</p>
+          </div>
+          <div class="card">
+            <div class="step-num">2</div>
+            <h3>Tuỳ chỉnh giao diện</h3>
+            <p>Mở app <strong>PML Widget</strong>, chọn 1 trong 5 kiểu Widget, chỉnh Liquid Glass / bảng màu 7 sắc và chọn thành phố thời tiết.</p>
+          </div>
+          <div class="card">
+            <div class="step-num">3</div>
+            <h3>Ghim ra màn hình chính</h3>
+            <p>Bấm nút <strong>Thêm Widget</strong> ngay trong app (hoặc nhấn giữ màn hình chính → <em>Widgets</em> → <em>PML Widget</em>).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="hoi-dap">
+      <div class="w" style="max-width: 820px;">
+        <h2>Câu hỏi thường gặp</h2>
+        <p class="sub">Một số lưu ý nhanh khi cài và sử dụng Widget trên Android.</p>
+        <details open>
+          <summary>PML Widget có cần key kích hoạt hay thu phí không? <span>+</span></summary>
+          <p>Không. Toàn bộ 5 kiểu Widget, bảng màu tự do, Lịch Việt và Thời tiết đều mở sẵn miễn phí 100%.</p>
+        </details>
+        <details>
+          <summary>Máy Samsung báo chặn cài file APK thì xử lý thế nào? <span>+</span></summary>
+          <p>Nếu máy bật <strong>Trình chặn tự động (Auto Blocker)</strong> trong <em>Cài đặt → Bảo mật và quyền riêng tư</em>, bạn tạm tắt để cài file APK, hoặc chọn <em>Vẫn cài đặt</em> nếu Google Play Protect hiện thông báo.</p>
+        </details>
+        <details>
+          <summary>Widget kéo to nhỏ mà không giữ được trên màn hình? <span>+</span></summary>
+          <p>Trong tab <strong>Widget</strong>, tắt tạm công tắc <strong>Chạm để mở app</strong>, kéo chỉnh cỡ Widget xong rồi bật lại.</p>
+        </details>
+        <details>
+          <summary>Có phiên bản cho iOS không? <span>+</span></summary>
+          <p>Mã nguồn Flutter + WidgetKit template đã được chuẩn bị sẵn trong <a href="https://github.com/luanpm2000/pml-widget" style="color: var(--accent); text-decoration: underline;">repository GitHub</a> để mở trên Xcode/macOS và biên dịch cho iPhone.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="w">
+      PML Widget v1.0.11 · Miễn phí · <a href="https://github.com/luanpm2000/pml-widget" style="color: var(--accent);">GitHub Repository</a>
     </div>
-  </div>
+  </footer>
+
+  <script>
+    const root = document.documentElement;
+    const savedTheme = localStorage.getItem('pml_web_theme');
+    if (savedTheme) root.setAttribute('data-theme', savedTheme);
+    document.getElementById('themeBtn').onclick = () => {
+      const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      root.setAttribute('data-theme', next);
+      localStorage.setItem('pml_web_theme', next);
+    };
+
+    let currentStyle = 'system';
+    let currentApp = 'liquid';
+    const box = document.getElementById('liveWidget');
+
+    function renderPreview() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      box.className = 'widget-box ' + (currentApp === 'light' ? 'light' : currentApp === 'dark' ? 'dark' : '');
+
+      if (currentStyle === 'htc') {
+        box.innerHTML = `
+          <div style="display:flex;gap:10px;align-items:stretch;">
+            <div class="flip-row" style="flex:1.3;">
+              <div class="flip-tile">${hh}</div>
+              <span style="font-size:1.6rem;font-weight:900;">:</span>
+              <div class="flip-tile">${mm}</div>
+            </div>
+            <div class="w-stat" style="flex:0.9;display:flex;flex-direction:column;justify-content:center;">
+              <div style="font-size:1.4rem;font-weight:800;">⛅ 26°</div>
+              <div style="font-size:0.75rem;opacity:0.85;">Có mây · Hà Nội</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:0.78rem;font-weight:700;">
+            <span>Thứ Tư, 9/12 • ÂL 1/11 (Đinh Tỵ)</span>
+            <span class="w-stat" style="padding:3px 8px;">🔋 86% · 33°C</span>
+          </div>`;
+        return;
+      }
+
+      if (currentStyle === 'simple') {
+        box.innerHTML = `
+          <div class="w-date" style="margin-top:0;opacity:0.85;">Thứ Tư, 9/12 • ÂL 1/11</div>
+          <div class="w-top" style="margin-top:8px;">
+            <div class="w-clock">${hh}:${mm}</div>
+            <div class="w-weather">
+              <div class="w-temp">⛅ 26°</div>
+              <div class="w-loc">📍 Hà Nội</div>
+            </div>
+          </div>
+          <div class="w-week" style="grid-template-columns:repeat(4,1fr);margin-top:14px;">
+            <div class="w-day"><strong>T4</strong><br>⛅<br>28° 20°</div>
+            <div class="w-day"><strong>T5</strong><br>☀️<br>29° 21°</div>
+            <div class="w-day"><strong>T6</strong><br>🌧️<br>24° 19°</div>
+            <div class="w-day"><strong>T7</strong><br>⛅<br>26° 20°</div>
+          </div>`;
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="w-top">
+          <div>
+            <div class="w-clock">${hh}:${mm}</div>
+            <div class="w-date">Thứ Tư, 9 tháng 12</div>
+            <div class="w-lunar">Âm lịch: 1/11 · Đinh Tỵ</div>
+          </div>
+          <div class="w-weather">
+            <div class="w-temp">⛅ 26°</div>
+            <div class="w-loc">Hà Nội</div>
+          </div>
+        </div>
+        <div class="w-stats">
+          <div class="w-stat"><div class="w-stat-lbl" style="color:#22c55e;">● PIN</div><div class="w-stat-val">86%</div><div class="w-bar"><span style="width:86%;background:#22c55e;"></span></div></div>
+          <div class="w-stat"><div class="w-stat-lbl" style="color:#f59e0b;">● NHIỆT ĐỘ</div><div class="w-stat-val">33.5°C</div><div class="w-bar"><span style="width:45%;background:#f59e0b;"></span></div></div>
+          <div class="w-stat"><div class="w-stat-lbl" style="color:#a855f7;">● RAM</div><div class="w-stat-val">52% (6.1G)</div><div class="w-bar"><span style="width:52%;background:#a855f7;"></span></div></div>
+          <div class="w-stat"><div class="w-stat-lbl" style="color:#38bdf8;">● TRỐNG</div><div class="w-stat-val">218 GB</div><div class="w-bar"><span style="width:85%;background:#38bdf8;"></span></div></div>
+        </div>
+        <div class="w-week">
+          <div class="w-day">T2<br><strong>7</strong><br>29</div>
+          <div class="w-day">T3<br><strong>8</strong><br>30</div>
+          <div class="w-day today">T4<br><strong>9</strong><br>1/11</div>
+          <div class="w-day">T5<br><strong>10</strong><br>2</div>
+          <div class="w-day">T6<br><strong>11</strong><br>3</div>
+          <div class="w-day">T7<br><strong>12</strong><br>4</div>
+          <div class="w-day">CN<br><strong>13</strong><br>5</div>
+        </div>`;
+    }
+
+    document.querySelectorAll('.chip[data-style]').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.chip[data-style]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentStyle = btn.dataset.style;
+        renderPreview();
+      };
+    });
+    document.querySelectorAll('.chip[data-app]').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.chip[data-app]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentApp = btn.dataset.app;
+        renderPreview();
+      };
+    });
+    renderPreview();
+    setInterval(renderPreview, 15000);
+  </script>
 </body>
 </html>
