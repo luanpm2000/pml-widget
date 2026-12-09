@@ -75,7 +75,6 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
             val showRam = prefs.getBoolean("cfg_showRam", true)
             val showStorage = prefs.getBoolean("cfg_showStorage", true)
             val tapToOpen = prefs.getBoolean("cfg_tapToOpen", true)
-            val brandText = prefs.getString("cfg_brandText", "PML Widget")?.ifBlank { "PML Widget" } ?: "PML Widget"
             val customBgColor = SystemStatsHelper.readIntSafe(prefs.all["cfg_customBgColor"], 0)
             val customTextColor = SystemStatsHelper.readIntSafe(prefs.all["cfg_customTextColor"], 0)
             val weekRowMode = prefs.getString("cfg_weekRowMode", "calendar") ?: "calendar"
@@ -185,8 +184,6 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                     views.setTextColor(R.id.tv_lunar, subTextColor)
 
                     views.setViewVisibility(R.id.area_weather, if (showWeather) View.VISIBLE else View.GONE)
-                    views.setTextViewText(R.id.tv_brand, "● $brandText")
-                    views.setTextColor(R.id.tv_brand, subTextColor)
                     views.setTextViewText(R.id.tv_weather_temp, weatherTemp)
                     views.setTextColor(R.id.tv_weather_temp, textColor)
 
@@ -213,9 +210,6 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                 }
 
                 "simple" -> {
-                    views.setTextViewText(R.id.tv_brand, "● $brandText")
-                    views.setTextColor(R.id.tv_brand, accentColor)
-
                     val dateLabel = if (showLunar) {
                         "$weekdayStr, $dayNum/$monthNum • ÂL ${lunar.shortLabel()}"
                     } else {
@@ -345,9 +339,6 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                     views.setViewVisibility(R.id.tv_lunar, if (showLunar) View.VISIBLE else View.GONE)
                     views.setTextViewText(R.id.tv_lunar, "Âm lịch: ${lunar.shortLabel()} · $dayCanChi")
                     views.setTextColor(R.id.tv_lunar, subTextColor)
-
-                    views.setTextViewText(R.id.tv_brand, "● $brandText")
-                    views.setTextColor(R.id.tv_brand, subTextColor)
 
                     views.setViewVisibility(R.id.iv_weather_icon, if (showWeather) View.VISIBLE else View.GONE)
                     views.setViewVisibility(R.id.tv_weather_temp, if (showWeather) View.VISIBLE else View.GONE)

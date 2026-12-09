@@ -210,90 +210,108 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       'Hệ thống',
     ];
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          titles[_tabIndex],
-          style: const TextStyle(fontWeight: FontWeight.w800),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? const [Color(0xFF071124), Color(0xFF0F1D3A), Color(0xFF132244)]
+              : const [Color(0xFFE6F4FF), Color(0xFFEEF2FF), Color(0xFFE8FDFA)],
         ),
-        centerTitle: false,
       ),
-      body: IndexedStack(
-        index: _tabIndex,
-        children: [
-          WidgetStudioTab(
-            config: _config,
-            weather: _weather,
-            stats: _stats,
-            onConfigChanged: _updateConfig,
-            onPinWidget: _pinWidget,
-            onRefreshAll: () async {
-              await _refreshSystemStats();
-              await _refreshWeather();
-            },
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: Text(
+            titles[_tabIndex],
+            style: const TextStyle(fontWeight: FontWeight.w800),
           ),
-          WeatherTab(
-            weather: _weather,
-            useGps: _useGps,
-            isLoading: _loadingWeather,
-            currentCity: _city,
-            weatherService: _weatherService,
-            onToggleGps: (v) async {
-              await _weatherService.setUseGps(v);
-              setState(() => _useGps = v);
-              await _refreshWeather();
-            },
-            onSelectCity: (city) async {
-              await _weatherService.saveCity(city);
-              await _weatherService.setUseGps(false);
-              setState(() {
-                _city = city;
-                _useGps = false;
-              });
-              await _refreshWeather();
-            },
-            onRefresh: _refreshWeather,
-          ),
-          VietCalendarTab(notesService: _notesService),
-          SystemSettingsTab(
-            stats: _stats,
-            config: _config,
-            isBatteryUnrestricted: _batteryUnrestricted,
-            onConfigChanged: _updateConfig,
-            onRequestBatteryUnrestricted: () async {
-              await _bridge.requestIgnoreBatteryOptimizations();
-              await Future<void>.delayed(const Duration(seconds: 1));
-              await _checkBatteryStatus();
-            },
-            onRequestNotificationPermission: _bridge.requestNotificationPermission,
-          ),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tabIndex,
-        onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.widgets_outlined),
-            selectedIcon: Icon(Icons.widgets),
-            label: 'Widget',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.wb_sunny_outlined),
-            selectedIcon: Icon(Icons.wb_sunny),
-            label: 'Thời tiết',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined),
-            selectedIcon: Icon(Icons.calendar_month),
-            label: 'Lịch Việt',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.memory_outlined),
-            selectedIcon: Icon(Icons.memory),
-            label: 'Hệ thống',
-          ),
-        ],
+          centerTitle: false,
+        ),
+        body: IndexedStack(
+          index: _tabIndex,
+          children: [
+            WidgetStudioTab(
+              config: _config,
+              weather: _weather,
+              stats: _stats,
+              onConfigChanged: _updateConfig,
+              onPinWidget: _pinWidget,
+              onRefreshAll: () async {
+                await _refreshSystemStats();
+                await _refreshWeather();
+              },
+            ),
+            WeatherTab(
+              weather: _weather,
+              useGps: _useGps,
+              isLoading: _loadingWeather,
+              currentCity: _city,
+              weatherService: _weatherService,
+              onToggleGps: (v) async {
+                await _weatherService.setUseGps(v);
+                setState(() => _useGps = v);
+                await _refreshWeather();
+              },
+              onSelectCity: (city) async {
+                await _weatherService.saveCity(city);
+                await _weatherService.setUseGps(false);
+                setState(() {
+                  _city = city;
+                  _useGps = false;
+                });
+                await _refreshWeather();
+              },
+              onRefresh: _refreshWeather,
+            ),
+            VietCalendarTab(notesService: _notesService),
+            SystemSettingsTab(
+              stats: _stats,
+              config: _config,
+              isBatteryUnrestricted: _batteryUnrestricted,
+              onConfigChanged: _updateConfig,
+              onRequestBatteryUnrestricted: () async {
+                await _bridge.requestIgnoreBatteryOptimizations();
+                await Future<void>.delayed(const Duration(seconds: 1));
+                await _checkBatteryStatus();
+              },
+              onRequestNotificationPermission: _bridge.requestNotificationPermission,
+            ),
+          ],
+        ),
+        bottomNavigationBar: NavigationBar(
+          backgroundColor: isDark
+              ? const Color(0xFF0B162C).withValues(alpha: 0.92)
+              : Colors.white.withValues(alpha: 0.88),
+          indicatorColor: const Color(0xFF0EA5E9).withValues(alpha: 0.2),
+          selectedIndex: _tabIndex,
+          onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.widgets_outlined),
+              selectedIcon: Icon(Icons.widgets, color: Color(0xFF0284C7)),
+              label: 'Widget',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.wb_sunny_outlined),
+              selectedIcon: Icon(Icons.wb_sunny, color: Color(0xFF0284C7)),
+              label: 'Thời tiết',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.calendar_month_outlined),
+              selectedIcon: Icon(Icons.calendar_month, color: Color(0xFF0284C7)),
+              label: 'Lịch Việt',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.memory_outlined),
+              selectedIcon: Icon(Icons.memory, color: Color(0xFF0284C7)),
+              label: 'Hệ thống',
+            ),
+          ],
+        ),
       ),
     );
   }

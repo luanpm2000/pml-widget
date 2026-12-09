@@ -79,24 +79,12 @@
                     android:orientation="horizontal">
 
                     <TextView
-                        android:id="@+id/tv_brand"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="● PML Widget"
-                        android:textColor="#CCFFFFFF"
-                        android:textSize="10.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
                         android:id="@+id/tv_weather_temp"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="25°"
                         android:textColor="#FFFFFF"
-                        android:textSize="24sp"
+                        android:textSize="26sp"
                         android:textStyle="bold" />
 
                     <TextView

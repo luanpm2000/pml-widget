@@ -527,23 +527,9 @@ class _WidgetLivePreviewState extends State<WidgetLivePreview> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              cfg.brandText.isEmpty ? 'PML Widget' : cfg.brandText,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.6,
-                color: accentColor,
-              ),
-            ),
-            Text(
-              '${info.weekdayVi}, ${_now.day}/${_now.month}${cfg.showLunar ? ' • ÂL ${info.lunar.shortLabel}' : ''}',
-              style: TextStyle(fontSize: 11.5, color: subTextColor),
-            ),
-          ],
+        Text(
+          '${info.weekdayVi}, ${_now.day}/${_now.month}${cfg.showLunar ? ' • ÂL ${info.lunar.shortLabel}' : ''}',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: subTextColor),
         ),
         const SizedBox(height: 8),
         Row(

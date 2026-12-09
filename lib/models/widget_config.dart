@@ -184,7 +184,7 @@ class WidgetConfig {
       case WidgetLayoutStyle.classic:
         return 'Thời tiết chi tiết, pin, nhiệt & âm lịch';
       case WidgetLayoutStyle.simple:
-        return 'Tên riêng, đồng hồ, dự báo (không pin)';
+        return 'Đồng hồ, thời tiết & dự báo gọn nhẹ';
       case WidgetLayoutStyle.combined:
         return 'Đồng hồ dọc, pin & dự báo 4 ngày';
       case WidgetLayoutStyle.htcPro:

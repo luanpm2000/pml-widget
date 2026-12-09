@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/weather_data.dart';
 import '../../models/widget_config.dart';
+import '../widgets/full_color_picker_dialog.dart';
 import '../widgets/widget_live_preview.dart';
 
 class WidgetStudioTab extends StatefulWidget {
@@ -27,45 +28,41 @@ class WidgetStudioTab extends StatefulWidget {
 
 class _WidgetStudioTabState extends State<WidgetStudioTab> {
   int _wallpaperIndex = 0;
-  late TextEditingController _brandController;
 
   static const List<int?> _bgPresets = [
-    null, // Mặc định theo diện mạo
+    null,
     0xFF0F172A,
     0xFF1E1B4B,
     0xFF064E3B,
+    0xFF0EA5E9,
     0xFF7C2D12,
     0xFFFFFFFF,
   ];
 
   static const List<int?> _textPresets = [
-    null, // Tự động
+    null,
     0xFFFFFFFF,
     0xFF0F172A,
     0xFF38BDF8,
     0xFFFDE047,
     0xFFF472B6,
+    0xFF34D399,
   ];
 
-  @override
-  void initState() {
-    super.initState();
-    _brandController = TextEditingController(text: widget.config.brandText);
-  }
-
-  @override
-  void didUpdateWidget(covariant WidgetStudioTab oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.config.brandText != widget.config.brandText &&
-        _brandController.text != widget.config.brandText) {
-      _brandController.text = widget.config.brandText;
+  Future<void> _openFullColorPicker({
+    required String title,
+    required int? currentValue,
+    required Color fallback,
+    required ValueChanged<int> onPicked,
+  }) async {
+    final picked = await FullColorPickerDialog.show(
+      context,
+      title: title,
+      initialColor: currentValue != null ? Color(currentValue) : fallback,
+    );
+    if (picked != null) {
+      onPicked(picked.toARGB32());
     }
-  }
-
-  @override
-  void dispose() {
-    _brandController.dispose();
-    super.dispose();
   }
 
   @override
@@ -74,7 +71,7 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
     final cs = Theme.of(context).colorScheme;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
       children: [
         Row(
           children: [
@@ -82,7 +79,7 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
               child: Text(
                 'Xem trước',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                     ),
               ),
             ),
@@ -105,23 +102,41 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
           stats: widget.stats,
           wallpaperIndex: _wallpaperIndex,
         ),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: widget.onPinWidget,
-          style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 13),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        const SizedBox(height: 14),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF0EA5E9), Color(0xFF6366F1)],
+            ),
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0EA5E9).withValues(alpha: 0.32),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
-          icon: const Icon(Icons.add_to_home_screen),
-          label: const Text(
-            'Thêm Widget',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+          child: ElevatedButton.icon(
+            onPressed: widget.onPinWidget,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.transparent,
+              shadowColor: Colors.transparent,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+            icon: const Icon(Icons.add_to_home_screen),
+            label: const Text(
+              'Thêm Widget',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
+            ),
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 20),
         Text(
           'Kiểu Widget',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 8),
         SizedBox(
@@ -134,17 +149,19 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
               final style = WidgetLayoutStyle.values[idx];
               final selected = cfg.layoutStyle == style;
               return InkWell(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
                 onTap: () => widget.onConfigChanged(cfg.copyWith(layoutStyle: style)),
                 child: Container(
                   width: 162,
                   padding: const EdgeInsets.all(11),
                   decoration: BoxDecoration(
-                    color: selected ? cs.primaryContainer : cs.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(14),
+                    color: selected
+                        ? cs.primaryContainer
+                        : cs.surface.withValues(alpha: 0.85),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: selected ? cs.primary : cs.outlineVariant,
-                      width: selected ? 1.8 : 1,
+                      color: selected ? cs.primary : cs.outlineVariant.withValues(alpha: 0.6),
+                      width: selected ? 2 : 1,
                     ),
                   ),
                   child: Column(
@@ -153,7 +170,7 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
                       Text(
                         WidgetConfig.layoutTitle(style),
                         style: TextStyle(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                           fontSize: 13.5,
                           color: selected ? cs.onPrimaryContainer : cs.onSurface,
                         ),
@@ -180,7 +197,7 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
         const SizedBox(height: 18),
         Text(
           'Diện mạo',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 8),
         SegmentedButton<WidgetAppearance>(
@@ -236,8 +253,14 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
                 ? cfg.copyWith(clearCustomBgColor: true)
                 : cfg.copyWith(customBgColor: val),
           ),
+          onOpenPalette: () => _openFullColorPicker(
+            title: 'Chọn màu nền',
+            currentValue: cfg.customBgColor,
+            fallback: const Color(0xFF0EA5E9),
+            onPicked: (val) => widget.onConfigChanged(cfg.copyWith(customBgColor: val)),
+          ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         _colorPickerRow(
           title: 'Màu chữ',
           presets: _textPresets,
@@ -247,29 +270,21 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
                 ? cfg.copyWith(clearCustomTextColor: true)
                 : cfg.copyWith(customTextColor: val),
           ),
-        ),
-        const SizedBox(height: 14),
-        TextField(
-          controller: _brandController,
-          decoration: InputDecoration(
-            labelText: 'Tên hiển thị',
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-            suffixIcon: IconButton(
-              icon: const Icon(Icons.check),
-              onPressed: () {
-                widget.onConfigChanged(cfg.copyWith(brandText: _brandController.text.trim()));
-                FocusScope.of(context).unfocus();
-              },
-            ),
+          onOpenPalette: () => _openFullColorPicker(
+            title: 'Chọn màu chữ',
+            currentValue: cfg.customTextColor,
+            fallback: Colors.white,
+            onPicked: (val) => widget.onConfigChanged(cfg.copyWith(customTextColor: val)),
           ),
-          onSubmitted: (value) =>
-              widget.onConfigChanged(cfg.copyWith(brandText: value.trim())),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         Card(
           elevation: 0,
-          color: cs.surfaceContainerLow,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          color: cs.surface.withValues(alpha: 0.86),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.45)),
+          ),
           child: Column(
             children: [
               Padding(
@@ -368,44 +383,105 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
     required List<int?> presets,
     required int? selectedValue,
     required ValueChanged<int?> onSelected,
+    required VoidCallback onOpenPalette,
   }) {
+    final isCustomSelected = selectedValue != null && !presets.contains(selectedValue);
+
     return Row(
       children: [
         SizedBox(
-          width: 82,
-          child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+          width: 74,
+          child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
         Expanded(
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
-              children: presets.map((c) {
-                final isSelected = selectedValue == c;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: () => onSelected(c),
-                    child: Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: c == null ? Colors.transparent : Color(c),
-                        border: Border.all(
-                          color: isSelected
-                              ? Theme.of(context).colorScheme.primary
-                              : Colors.grey.withValues(alpha: 0.5),
-                          width: isSelected ? 2.5 : 1,
+              children: [
+                ...presets.map((c) {
+                  final isSelected = selectedValue == c;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () => onSelected(c),
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: c == null ? Colors.transparent : Color(c),
+                          border: Border.all(
+                            color: isSelected
+                                ? Theme.of(context).colorScheme.primary
+                                : Colors.grey.withValues(alpha: 0.45),
+                            width: isSelected ? 2.6 : 1.1,
+                          ),
                         ),
+                        child: c == null
+                            ? const Center(child: Icon(Icons.auto_fix_high, size: 16))
+                            : null,
                       ),
-                      child: c == null
-                          ? const Center(child: Icon(Icons.auto_fix_high, size: 16))
-                          : null,
+                    ),
+                  );
+                }),
+                // Nút bảng màu tự do (16 triệu+ màu)
+                InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: onOpenPalette,
+                  child: Container(
+                    height: 32,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      gradient: const SweepGradient(
+                        colors: [
+                          Color(0xFFFF595E),
+                          Color(0xFFFFCA3A),
+                          Color(0xFF8AC926),
+                          Color(0xFF1982C4),
+                          Color(0xFF6A4C93),
+                          Color(0xFFFF595E),
+                        ],
+                      ),
+                      border: Border.all(
+                        color: isCustomSelected
+                            ? Theme.of(context).colorScheme.primary
+                            : Colors.white,
+                        width: isCustomSelected ? 2.6 : 1.5,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isCustomSelected) ...[
+                          Container(
+                            width: 14,
+                            height: 14,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Color(selectedValue),
+                              border: Border.all(color: Colors.white, width: 1.5),
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                        ] else
+                          const Icon(Icons.color_lens, size: 16, color: Colors.white),
+                        const SizedBox(width: 4),
+                        const Text(
+                          'Bảng màu',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            shadows: [Shadow(color: Colors.black54, blurRadius: 3)],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                );
-              }).toList(),
+                ),
+              ],
             ),
           ),
         ),
