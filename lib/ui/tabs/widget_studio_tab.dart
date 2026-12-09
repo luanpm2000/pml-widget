@@ -431,55 +431,59 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
         InkWell(
           borderRadius: BorderRadius.circular(20),
           onTap: onOpenPalette,
-          child: Container(
-            height: 32,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: const SweepGradient(
-                colors: [
-                  Color(0xFFFF595E),
-                  Color(0xFFFFCA3A),
-                  Color(0xFF8AC926),
-                  Color(0xFF1982C4),
-                  Color(0xFF6A4C93),
-                  Color(0xFFFF595E),
+          child: Tooltip(
+            message: 'Chọn từ bảng màu',
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const SweepGradient(
+                  colors: [
+                    Color(0xFFFF3B30),
+                    Color(0xFFFF9500),
+                    Color(0xFFFFCC00),
+                    Color(0xFF34C759),
+                    Color(0xFF00C7BE),
+                    Color(0xFF007AFF),
+                    Color(0xFFAF52DE),
+                    Color(0xFFFF3B30),
+                  ],
+                ),
+                border: Border.all(
+                  color: isCustomSelected
+                      ? Theme.of(context).colorScheme.primary
+                      : Colors.white,
+                  width: isCustomSelected ? 2.6 : 1.5,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.14),
+                    blurRadius: 4,
+                    offset: const Offset(0, 1),
+                  ),
                 ],
               ),
-              border: Border.all(
-                color: isCustomSelected
-                    ? Theme.of(context).colorScheme.primary
-                    : Colors.white,
-                width: isCustomSelected ? 2.6 : 1.5,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (isCustomSelected) ...[
-                  Container(
-                    width: 14,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Color(selectedValue),
-                      border: Border.all(color: Colors.white, width: 1.5),
+              child: isCustomSelected
+                  ? Center(
+                      child: Container(
+                        width: 14,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Color(selectedValue),
+                          border: Border.all(color: Colors.white, width: 1.8),
+                        ),
+                      ),
+                    )
+                  : const Center(
+                      child: Icon(
+                        Icons.add,
+                        size: 16,
+                        color: Colors.white,
+                        shadows: [Shadow(color: Colors.black45, blurRadius: 2)],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 5),
-                ] else
-                  const Icon(Icons.color_lens, size: 16, color: Colors.white),
-                const SizedBox(width: 4),
-                const Text(
-                  'Bảng màu',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    shadows: [Shadow(color: Colors.black54, blurRadius: 3)],
-                  ),
-                ),
-              ],
             ),
           ),
         ),
