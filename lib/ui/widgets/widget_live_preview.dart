@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../core/vietnamese_lunar.dart';
@@ -726,57 +727,84 @@ class _WidgetLivePreviewState extends State<WidgetLivePreview> {
   ) {
     final hh = _now.hour.toString().padLeft(2, '0');
     final mm = _now.minute.toString().padLeft(2, '0');
+    final ss = _now.second.toString().padLeft(2, '0');
     final scale = cfg.clockScale.clamp(0.8, 1.15);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            _flipCard(hh, scale, textColor),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                ':',
-                style: TextStyle(
-                  fontSize: 28 * scale,
-                  fontWeight: FontWeight.w900,
-                  color: textColor,
+        SizedBox(
+          height: 82 * scale,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: _AnimatedFlipCard(value: hh, scale: scale, textColor: textColor)),
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    ':',
+                    style: TextStyle(
+                      fontSize: 28 * scale,
+                      fontWeight: FontWeight.w900,
+                      color: textColor,
+                    ),
+                  ),
                 ),
               ),
-            ),
-            _flipCard(mm, scale, textColor),
-            const SizedBox(width: 10),
-            if (cfg.showWeather)
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
+                child: _AnimatedFlipCard(
+                  value: cfg.showSeconds ? ss : mm,
+                  scale: scale,
+                  textColor: textColor,
+                ),
+              ),
+              if (cfg.showWeather) ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: textColor.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: textColor.withValues(alpha: 0.15)),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(weather?.emoji ?? '⛅', style: const TextStyle(fontSize: 26)),
-                        const SizedBox(width: 4),
+                        Row(
+                          children: [
+                            Text(weather?.emoji ?? '⛅', style: const TextStyle(fontSize: 26)),
+                            const SizedBox(width: 4),
+                            Text(
+                              weather != null ? '${weather.currentTemp.round()}°' : '--°',
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                color: textColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
                         Text(
-                          weather != null ? '${weather.currentTemp.round()}°' : '--°',
+                          '${weather?.conditionText ?? 'Có mây'} · ${weather?.locationName ?? 'Hà Nội'}',
                           style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            color: textColor,
+                            fontSize: 10.5,
+                            color: subTextColor,
+                            fontWeight: FontWeight.w600,
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
-                    Text(
-                      '${weather?.conditionText ?? 'Có mây'} · ${weather?.locationName ?? 'Hà Nội'}',
-                      style: TextStyle(fontSize: 10.5, color: subTextColor, fontWeight: FontWeight.w600),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-          ],
+              ],
+            ],
+          ),
         ),
         const SizedBox(height: 10),
         Row(
@@ -814,46 +842,6 @@ class _WidgetLivePreviewState extends State<WidgetLivePreview> {
           ],
         ),
       ],
-    );
-  }
-
-  Widget _flipCard(String digit, double scale, Color textColor) {
-    final w = 64.0 * scale;
-    final h = 68.0 * scale;
-    return Container(
-      width: w,
-      height: h,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            textColor.withValues(alpha: 0.16),
-            textColor.withValues(alpha: 0.08),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: textColor.withValues(alpha: 0.2)),
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Text(
-            digit,
-            style: TextStyle(
-              fontSize: 34 * scale,
-              fontWeight: FontWeight.w900,
-              color: textColor,
-              height: 1.0,
-            ),
-          ),
-          Container(
-            height: 1.5,
-            margin: const EdgeInsets.symmetric(horizontal: 5),
-            color: Colors.black.withValues(alpha: 0.25),
-          ),
-        ],
-      ),
     );
   }
 
@@ -974,6 +962,123 @@ class _WidgetLivePreviewState extends State<WidgetLivePreview> {
           ),
         );
       }),
+    );
+  }
+}
+
+class _AnimatedFlipCard extends StatefulWidget {
+  final String value;
+  final double scale;
+  final Color textColor;
+
+  const _AnimatedFlipCard({
+    required this.value,
+    required this.scale,
+    required this.textColor,
+  });
+
+  @override
+  State<_AnimatedFlipCard> createState() => _AnimatedFlipCardState();
+}
+
+class _AnimatedFlipCardState extends State<_AnimatedFlipCard>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _ctrl;
+  late String _prevValue;
+
+  @override
+  void initState() {
+    super.initState();
+    _prevValue = widget.value;
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 520),
+    )..forward();
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnimatedFlipCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value) {
+      _prevValue = oldWidget.value;
+      _ctrl.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textColor = widget.textColor;
+    final fontSize = 36 * widget.scale;
+
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, _) {
+        final t = Curves.easeInOut.transform(_ctrl.value);
+        final angle = t < 0.5 ? t * math.pi : (1 - t) * math.pi;
+        final showNewTop = t >= 0.5;
+
+        return Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                textColor.withValues(alpha: 0.20),
+                textColor.withValues(alpha: 0.08),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: textColor.withValues(alpha: 0.22)),
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.identity()
+                  ..setEntry(3, 2, 0.002)
+                  ..rotateX(showNewTop ? -angle * 0.45 : angle * 0.45),
+                child: Text(
+                  showNewTop ? widget.value : _prevValue,
+                  style: TextStyle(
+                    fontSize: fontSize,
+                    fontWeight: FontWeight.w900,
+                    color: textColor,
+                    height: 1.0,
+                  ),
+                ),
+              ),
+              Container(
+                height: 2,
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                color: Colors.black.withValues(alpha: 0.28),
+              ),
+              Positioned(
+                left: 0,
+                child: Container(
+                  width: 4,
+                  height: 10,
+                  color: textColor.withValues(alpha: 0.35),
+                ),
+              ),
+              Positioned(
+                right: 0,
+                child: Container(
+                  width: 4,
+                  height: 10,
+                  color: textColor.withValues(alpha: 0.35),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

@@ -127,31 +127,6 @@ class SystemSettingsTab extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 14),
-        Card(
-          elevation: 0,
-          color: cs.secondaryContainer.withValues(alpha: 0.45),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          child: const Padding(
-            padding: EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'PML Widget · Miễn phí',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  '• Mở khoá sẵn toàn bộ tính năng, không cần key.\n'
-                  '• Lịch Việt chuẩn UTC+7 chạy offline.\n'
-                  '• Hỗ trợ Android APK & sẵn sàng cho iOS.',
-                  style: TextStyle(height: 1.45, fontSize: 13),
-                ),
-              ],
-            ),
-          ),
-        ),
       ],
     );
   }

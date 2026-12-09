@@ -293,7 +293,7 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                     views.setInt(R.id.flip_box_hour, "setBackgroundResource", flipBgRes)
                     views.setInt(R.id.flip_box_minute, "setBackgroundResource", flipBgRes)
 
-                    val flipTextSp = 42f * clockScale.coerceIn(0.8f, 1.15f)
+                    val flipTextSp = 46f * finalClockScale.coerceIn(0.8f, 1.35f)
                     views.setTextViewTextSize(R.id.tv_clock_hour, TypedValue.COMPLEX_UNIT_SP, flipTextSp)
                     views.setTextColor(R.id.tv_clock_hour, textColor)
                     views.setTextViewTextSize(R.id.tv_clock_minute, TypedValue.COMPLEX_UNIT_SP, flipTextSp)
@@ -301,6 +301,7 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                     views.setTextColor(R.id.tv_flip_colon, textColor)
 
                     views.setViewVisibility(R.id.area_weather, if (showWeather) View.VISIBLE else View.GONE)
+                    views.setInt(R.id.card_weather, "setBackgroundResource", cardBgRes)
                     views.setImageViewBitmap(R.id.iv_weather_icon, weatherIconBmp)
                     views.setTextViewText(R.id.tv_weather_temp, weatherTemp)
                     views.setTextColor(R.id.tv_weather_temp, textColor)
