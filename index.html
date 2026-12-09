@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PML Widget – Widget Lịch Việt, Thời tiết &amp; Thông số máy cho Android</title>
+  <style>
+    :root {
+      --bg: #070c1b;
+      --card: rgba(255, 255, 255, 0.06);
+      --line: rgba(148, 163, 208, 0.2);
+      --text: #eef3ff;
+      --muted: #a3b2d4;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; }
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at 80% 0%, rgba(56, 189, 248, 0.18), transparent 45%),
+                  radial-gradient(circle at 10% 70%, rgba(99, 102, 241, 0.18), transparent 45%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      padding: 32px 16px 64px;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; }
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 800; line-height: 1.15; margin-bottom: 14px; }
+    .lead { color: var(--muted); font-size: 16px; margin-bottom: 26px; }
+    .cta-box {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 36px;
+    }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 15px 26px; border-radius: 14px; text-decoration: none;
+      font-weight: 700; font-size: 16px; color: #fff;
+      background: linear-gradient(120deg, #2563eb, #0ea5e9);
+      box-shadow: 0 12px 30px rgba(37, 99, 235, 0.35);
+    }
+    .btn-sec {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 15px 22px; border-radius: 14px; text-decoration: none;
+      font-weight: 600; font-size: 15px; color: var(--text);
+      background: var(--card); border: 1px solid var(--line);
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 18px; padding: 18px; backdrop-filter: blur(12px);
+    }
+    .card h3 { font-size: 16px; margin-bottom: 6px; }
+    .card p { font-size: 13.5px; color: var(--muted); }
+    .steps { margin-top: 28px; }
+    .steps ol { padding-left: 20px; color: var(--muted); }
+    .steps li { margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <span class="badge">Phiên bản 1.0.0 · Miễn phí · Không cần Key</span>
+    <h1>PML Widget cho Android</h1>
+    <p class="lead">
+      Widget màn hình chính với 5 kiểu bố cục, diện mạo Liquid Glass / Chuẩn sáng / Chuẩn tối,
+      Lịch Âm Dương Việt Nam (UTC+7), Thời tiết Open-Meteo và thông số Pin · Nhiệt độ · RAM · Bộ nhớ realtime.
+    </p>
+
+    <div class="cta-box">
+      <a class="btn" href="https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.0.apk" download>
+        ⬇ Tải file APK (v1.0.0 · ~52 MB)
+      </a>
+      <a class="btn-sec" href="https://github.com/luanpm2000/pml-widget">
+        Xem mã nguồn GitHub
+      </a>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>🪟 5 Kiểu &amp; Liquid Glass</h3>
+        <p>Thông số hệ thống, Cổ điển, Đơn giản, Kết hợp, HTC Pro đồng hồ lật. Kéo độ trong suốt 0–100% và bo góc tuỳ ý.</p>
+      </div>
+      <div class="card">
+        <h3>📅 Lịch Âm Dương Việt Nam</h3>
+        <p>Tính chuẩn theo múi giờ UTC+7 (offline 100%), Can Chi, Giờ Hoàng Đạo, Ngày Tốt/Xấu, Ghi chú &amp; Nhắc thông báo.</p>
+      </div>
+      <div class="card">
+        <h3>⛅ Thời tiết &amp; Pin/RAM</h3>
+        <p>Dự báo theo giờ và 7 ngày (không cần API key), kèm theo dõi pin, nhiệt độ máy, RAM và dung lượng trống.</p>
+      </div>
+    </div>
+
+    <div class="card steps">
+      <h3>Hướng dẫn cài đặt trên Android</h3>
+      <ol>
+        <li>Bấm nút <strong>Tải file APK</strong> ở trên để tải <code>pml-widget-v1.0.0.apk</code> về máy.</li>
+        <li>Mở file vừa tải; nếu máy hỏi, chọn <strong>Cho phép cài từ nguồn này</strong>.</li>
+        <li>Mở app <strong>PML Widget</strong>, chọn kiểu giao diện rồi bấm <strong>Thêm Widget ra màn hình chính</strong>.</li>
+      </ol>
+    </div>
+  </div>
+</body>
+</html>

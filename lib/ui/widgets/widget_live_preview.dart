@@ -1,0 +1,838 @@
+import 'dart:async';
+import 'dart:ui';
+import 'package:flutter/material.dart';
+import '../../core/vietnamese_lunar.dart';
+import '../../models/weather_data.dart';
+import '../../models/widget_config.dart';
+
+class WidgetLivePreview extends StatefulWidget {
+  final WidgetConfig config;
+  final WeatherData? weather;
+  final SystemStats stats;
+  final int wallpaperIndex;
+
+  const WidgetLivePreview({
+    super.key,
+    required this.config,
+    required this.weather,
+    required this.stats,
+    this.wallpaperIndex = 0,
+  });
+
+  @override
+  State<WidgetLivePreview> createState() => _WidgetLivePreviewState();
+}
+
+class _WidgetLivePreviewState extends State<WidgetLivePreview> {
+  late Timer _timer;
+  DateTime _now = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  List<Color> _wallpaperColors(int index) {
+    switch (index % 4) {
+      case 0:
+        return const [Color(0xFF0F172A), Color(0xFF312E81), Color(0xFF0E7490)];
+      case 1:
+        return const [Color(0xFF7C2D12), Color(0xFFBE185D), Color(0xFF4C1D95)];
+      case 2:
+        return const [Color(0xFF064E3B), Color(0xFF047857), Color(0xFF0F766E)];
+      default:
+        return const [Color(0xFFCBD5E1), Color(0xFF93C5FD), Color(0xFFE0E7FF)];
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cfg = widget.config;
+    final radius = cfg.cornerRadius.toDouble();
+
+    final isDarkText = cfg.customTextColor != null
+        ? false
+        : cfg.appearance == WidgetAppearance.light;
+
+    final Color textColor = cfg.customTextColor != null
+        ? Color(cfg.customTextColor!)
+        : (isDarkText ? const Color(0xFF0F172A) : Colors.white);
+
+    final Color subTextColor = textColor.withValues(alpha: 0.78);
+    final Color accentColor = isDarkText
+        ? const Color(0xFF2563EB)
+        : const Color(0xFF38BDF8);
+
+    Color bgColor;
+    if (cfg.customBgColor != null) {
+      final base = Color(cfg.customBgColor!);
+      final alpha = cfg.appearance == WidgetAppearance.liquidGlass
+          ? (cfg.glassOpacity / 100.0).clamp(0.05, 0.98)
+          : 0.94;
+      bgColor = base.withValues(alpha: alpha);
+    } else if (cfg.appearance == WidgetAppearance.light) {
+      bgColor = Colors.white.withValues(alpha: 0.94);
+    } else if (cfg.appearance == WidgetAppearance.dark) {
+      bgColor = const Color(0xFF111827).withValues(alpha: 0.93);
+    } else {
+      final alpha = (cfg.glassOpacity / 100.0).clamp(0.06, 0.92);
+      bgColor = Colors.white.withValues(alpha: alpha * 0.35);
+    }
+
+    final borderColor = cfg.appearance == WidgetAppearance.light
+        ? Colors.black.withValues(alpha: 0.08)
+        : Colors.white.withValues(alpha: 0.24);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: _wallpaperColors(widget.wallpaperIndex),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.22),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(
+            sigmaX: cfg.appearance == WidgetAppearance.liquidGlass ? 16 : 0,
+            sigmaY: cfg.appearance == WidgetAppearance.liquidGlass ? 16 : 0,
+          ),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(radius),
+              border: Border.all(color: borderColor, width: 1.1),
+            ),
+            child: _buildBody(cfg, textColor, subTextColor, accentColor),
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _timeString(WidgetConfig cfg) {
+    final hh = _now.hour.toString().padLeft(2, '0');
+    final mm = _now.minute.toString().padLeft(2, '0');
+    if (cfg.showSeconds) {
+      final ss = _now.second.toString().padLeft(2, '0');
+      return '$hh:$mm:$ss';
+    }
+    return '$hh:$mm';
+  }
+
+  Widget _buildBody(
+    WidgetConfig cfg,
+    Color textColor,
+    Color subTextColor,
+    Color accentColor,
+  ) {
+    final info = VietnameseLunar.inspect(_now);
+    final weather = widget.weather;
+    final stats = widget.stats;
+
+    switch (cfg.layoutStyle) {
+      case WidgetLayoutStyle.systemStats:
+        return _buildSystemStatsLayout(
+          cfg,
+          info,
+          weather,
+          stats,
+          textColor,
+          subTextColor,
+          accentColor,
+        );
+      case WidgetLayoutStyle.classic:
+        return _buildClassicLayout(
+          cfg,
+          info,
+          weather,
+          stats,
+          textColor,
+          subTextColor,
+          accentColor,
+        );
+      case WidgetLayoutStyle.simple:
+        return _buildSimpleLayout(
+          cfg,
+          info,
+          weather,
+          textColor,
+          subTextColor,
+          accentColor,
+        );
+      case WidgetLayoutStyle.combined:
+        return _buildCombinedLayout(
+          cfg,
+          info,
+          weather,
+          stats,
+          textColor,
+          subTextColor,
+          accentColor,
+        );
+      case WidgetLayoutStyle.htcPro:
+        return _buildHtcProLayout(
+          cfg,
+          info,
+          weather,
+          stats,
+          textColor,
+          subTextColor,
+          accentColor,
+        );
+    }
+  }
+
+  Widget _buildSystemStatsLayout(
+    WidgetConfig cfg,
+    DayDetailInfo info,
+    WeatherData? weather,
+    SystemStats stats,
+    Color textColor,
+    Color subTextColor,
+    Color accentColor,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _timeString(cfg),
+                    style: TextStyle(
+                      fontSize: (cfg.showSeconds ? 28 : 34) * cfg.clockScale,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -1,
+                      color: textColor,
+                      height: 1.05,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${info.weekdayVi}, ${_now.day}/${_now.month}/${_now.year}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: textColor,
+                    ),
+                  ),
+                  if (cfg.showLunar)
+                    Text(
+                      'Âm lịch: ${info.lunar.shortLabel} (${info.dayCanChi})',
+                      style: TextStyle(fontSize: 11, color: subTextColor),
+                    ),
+                ],
+              ),
+            ),
+            if (cfg.showWeather)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '${weather?.emoji ?? '⛅'} ${weather != null ? '${weather.currentTemp.round()}°' : '--°'}',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: textColor,
+                    ),
+                  ),
+                  Text(
+                    weather?.locationName ?? 'Hà Nội',
+                    style: TextStyle(fontSize: 11, color: subTextColor),
+                  ),
+                ],
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            if (cfg.showBattery)
+              _statChip(
+                stats.isCharging ? '⚡ PIN' : '🔋 PIN',
+                '${stats.batteryLevel}%',
+                textColor,
+                subTextColor,
+              ),
+            if (cfg.showTemp)
+              _statChip(
+                '🌡️ NHIỆT',
+                '${stats.batteryTempC.toStringAsFixed(1)}°C',
+                textColor,
+                subTextColor,
+              ),
+            if (cfg.showRam)
+              _statChip(
+                '🧠 RAM',
+                '${stats.ramUsedGb.toStringAsFixed(1)}/${stats.ramTotalGb.toStringAsFixed(0)}G',
+                textColor,
+                subTextColor,
+              ),
+            if (cfg.showStorage)
+              _statChip(
+                '💾 TRỐNG',
+                '${stats.storageFreeGb.toStringAsFixed(0)} GB',
+                textColor,
+                subTextColor,
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        _buildWeekStrip(cfg, weather, textColor, subTextColor, accentColor),
+      ],
+    );
+  }
+
+  Widget _buildClassicLayout(
+    WidgetConfig cfg,
+    DayDetailInfo info,
+    WeatherData? weather,
+    SystemStats stats,
+    Color textColor,
+    Color subTextColor,
+    Color accentColor,
+  ) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (cfg.showWeather)
+                    Row(
+                      children: [
+                        Text(weather?.emoji ?? '⛅', style: const TextStyle(fontSize: 28)),
+                        const SizedBox(width: 8),
+                        Text(
+                          weather != null ? '${weather.currentTemp.round()}°C' : '--°C',
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                            color: textColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  Text(
+                    '${weather?.conditionText ?? 'Đang cập nhật'} • ${weather?.locationName ?? 'Hà Nội'}',
+                    style: TextStyle(fontSize: 11.5, color: subTextColor),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  _timeString(cfg),
+                  style: TextStyle(
+                    fontSize: 26 * cfg.clockScale,
+                    fontWeight: FontWeight.w800,
+                    color: textColor,
+                  ),
+                ),
+                Text(
+                  '${_now.day}/${_now.month} ${cfg.showLunar ? '· ÂL ${info.lunar.shortLabel}' : ''}',
+                  style: TextStyle(fontSize: 11, color: subTextColor),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            if (cfg.showBattery)
+              Expanded(
+                child: _statChip(
+                  stats.isCharging ? '⚡ Sạc' : '🔋 Pin',
+                  '${stats.batteryLevel}%',
+                  textColor,
+                  subTextColor,
+                ),
+              ),
+            if (cfg.showBattery && cfg.showTemp) const SizedBox(width: 8),
+            if (cfg.showTemp)
+              Expanded(
+                child: _statChip(
+                  '🌡️ Máy',
+                  '${stats.batteryTempC.toStringAsFixed(1)}°C',
+                  textColor,
+                  subTextColor,
+                ),
+              ),
+            if (cfg.showLunar) ...[
+              const SizedBox(width: 8),
+              Expanded(
+                child: _statChip(
+                  '📅 Can Chi',
+                  info.dayCanChi,
+                  textColor,
+                  subTextColor,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSimpleLayout(
+    WidgetConfig cfg,
+    DayDetailInfo info,
+    WeatherData? weather,
+    Color textColor,
+    Color subTextColor,
+    Color accentColor,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              cfg.brandText.isEmpty ? 'PML Widget' : cfg.brandText,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.6,
+                color: accentColor,
+              ),
+            ),
+            Text(
+              '${info.weekdayVi}, ${_now.day}/${_now.month}${cfg.showLunar ? ' • ÂL ${info.lunar.shortLabel}' : ''}',
+              style: TextStyle(fontSize: 11.5, color: subTextColor),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Text(
+              _timeString(cfg),
+              style: TextStyle(
+                fontSize: 32 * cfg.clockScale,
+                fontWeight: FontWeight.w800,
+                color: textColor,
+              ),
+            ),
+            const Spacer(),
+            if (cfg.showWeather)
+              Row(
+                children: [
+                  Text(weather?.emoji ?? '⛅', style: const TextStyle(fontSize: 28)),
+                  const SizedBox(width: 6),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        weather != null ? '${weather.currentTemp.round()}°' : '--°',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: textColor,
+                        ),
+                      ),
+                      Text(
+                        weather?.locationName ?? 'Hà Nội',
+                        style: TextStyle(fontSize: 11, color: subTextColor),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+          ],
+        ),
+        if (cfg.showWeather && weather != null && weather.daily.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: weather.daily.take(4).map((d) {
+              return Text(
+                '${VietnameseLunar.weekdayShort(d.date)} ${WeatherData.emojiForWmoCode(d.weatherCode)} ${d.tempMax.round()}°',
+                style: TextStyle(fontSize: 11, color: subTextColor),
+              );
+            }).toList(),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildCombinedLayout(
+    WidgetConfig cfg,
+    DayDetailInfo info,
+    WeatherData? weather,
+    SystemStats stats,
+    Color textColor,
+    Color subTextColor,
+    Color accentColor,
+  ) {
+    final hh = _now.hour.toString().padLeft(2, '0');
+    final mm = _now.minute.toString().padLeft(2, '0');
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: textColor.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                hh,
+                style: TextStyle(
+                  fontSize: 28 * cfg.clockScale,
+                  fontWeight: FontWeight.w900,
+                  height: 0.98,
+                  color: textColor,
+                ),
+              ),
+              Text(
+                mm,
+                style: TextStyle(
+                  fontSize: 28 * cfg.clockScale,
+                  fontWeight: FontWeight.w900,
+                  height: 0.98,
+                  color: accentColor,
+                ),
+              ),
+              if (cfg.showBattery) ...[
+                const SizedBox(height: 4),
+                Text(
+                  '🔋 ${stats.batteryLevel}%',
+                  style: TextStyle(fontSize: 10.5, color: subTextColor),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '${info.weekdayVi}, ${_now.day}/${_now.month}',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: textColor,
+                    ),
+                  ),
+                  if (cfg.showWeather)
+                    Text(
+                      '${weather?.emoji ?? '⛅'} ${weather != null ? '${weather.currentTemp.round()}°' : '--°'}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: textColor,
+                      ),
+                    ),
+                ],
+              ),
+              if (cfg.showLunar)
+                Text(
+                  'Âm lịch ${info.lunar.shortLabel} • ${info.dayCanChi}',
+                  style: TextStyle(fontSize: 11, color: subTextColor),
+                ),
+              const SizedBox(height: 8),
+              if (weather != null && weather.daily.isNotEmpty)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: weather.daily.take(4).map((d) {
+                    return Column(
+                      children: [
+                        Text(
+                          VietnameseLunar.weekdayShort(d.date),
+                          style: TextStyle(fontSize: 10, color: subTextColor),
+                        ),
+                        Text(
+                          WeatherData.emojiForWmoCode(d.weatherCode),
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                        Text(
+                          '${d.tempMax.round()}°',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: textColor,
+                          ),
+                        ),
+                      ],
+                    );
+                  }).toList(),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHtcProLayout(
+    WidgetConfig cfg,
+    DayDetailInfo info,
+    WeatherData? weather,
+    SystemStats stats,
+    Color textColor,
+    Color subTextColor,
+    Color accentColor,
+  ) {
+    final hh = _now.hour.toString().padLeft(2, '0');
+    final mm = _now.minute.toString().padLeft(2, '0');
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _flipCard(hh, cfg.clockScale, textColor),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Text(
+                ':',
+                style: TextStyle(
+                  fontSize: 28 * cfg.clockScale,
+                  fontWeight: FontWeight.w900,
+                  color: textColor,
+                ),
+              ),
+            ),
+            _flipCard(mm, cfg.clockScale, textColor),
+            const SizedBox(width: 14),
+            if (cfg.showWeather)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(weather?.emoji ?? '⛅', style: const TextStyle(fontSize: 34)),
+                  Text(
+                    weather != null ? '${weather.currentTemp.round()}°C' : '--°C',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: textColor,
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '${info.weekdayVi}, ${_now.day}/${_now.month}${cfg.showLunar ? ' • ÂL ${info.lunar.shortLabel}' : ''}',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: textColor,
+              ),
+            ),
+            if (cfg.showBattery)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '${stats.isCharging ? '⚡' : '🔋'} ${stats.batteryLevel}% · ${stats.batteryTempC.toStringAsFixed(0)}°C',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: textColor,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _flipCard(String digit, double scale, Color textColor) {
+    return Container(
+      width: 60 * scale,
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        color: textColor.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: textColor.withValues(alpha: 0.15)),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        digit,
+        style: TextStyle(
+          fontSize: 30 * scale,
+          fontWeight: FontWeight.w900,
+          color: textColor,
+          height: 1.0,
+        ),
+      ),
+    );
+  }
+
+  Widget _statChip(String label, String value, Color textColor, Color subTextColor) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: textColor.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label, style: TextStyle(fontSize: 10, color: subTextColor)),
+          const SizedBox(width: 5),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: textColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWeekStrip(
+    WidgetConfig cfg,
+    WeatherData? weather,
+    Color textColor,
+    Color subTextColor,
+    Color accentColor,
+  ) {
+    if (cfg.weekRowMode == WeekRowMode.forecast &&
+        weather != null &&
+        weather.daily.isNotEmpty) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: weather.daily.take(7).map((d) {
+          final isToday = d.date.day == _now.day && d.date.month == _now.month;
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+            decoration: isToday
+                ? BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(8),
+                  )
+                : null,
+            child: Column(
+              children: [
+                Text(
+                  VietnameseLunar.weekdayShort(d.date),
+                  style: TextStyle(fontSize: 9.5, color: subTextColor),
+                ),
+                Text(
+                  WeatherData.emojiForWmoCode(d.weatherCode),
+                  style: const TextStyle(fontSize: 13),
+                ),
+                Text(
+                  '${d.tempMax.round()}°',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: textColor,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
+      );
+    }
+
+    final monday = _now.subtract(Duration(days: _now.weekday - 1));
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: List.generate(7, (idx) {
+        final d = monday.add(Duration(days: idx));
+        final lunar = VietnameseLunar.solarToLunar(d);
+        final isToday = d.day == _now.day && d.month == _now.month && d.year == _now.year;
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          decoration: isToday
+              ? BoxDecoration(
+                  color: accentColor,
+                  borderRadius: BorderRadius.circular(10),
+                )
+              : null,
+          child: Column(
+            children: [
+              Text(
+                VietnameseLunar.weekdayShort(d),
+                style: TextStyle(
+                  fontSize: 9.5,
+                  color: isToday ? Colors.white : subTextColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                '${d.day}',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: isToday ? Colors.white : textColor,
+                ),
+              ),
+              if (cfg.showLunar)
+                Text(
+                  lunar.day == 1 ? '${lunar.day}/${lunar.month}' : '${lunar.day}',
+                  style: TextStyle(
+                    fontSize: 9,
+                    color: isToday ? Colors.white70 : subTextColor,
+                  ),
+                ),
+            ],
+          ),
+        );
+      }),
+    );
+  }
+}

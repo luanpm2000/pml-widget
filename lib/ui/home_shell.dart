@@ -1,0 +1,287 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:home_widget/home_widget.dart';
+import '../models/weather_data.dart';
+import '../models/widget_config.dart';
+import '../services/notes_service.dart';
+import '../services/weather_service.dart';
+import '../services/widget_bridge_service.dart';
+import 'tabs/system_settings_tab.dart';
+import 'tabs/viet_calendar_tab.dart';
+import 'tabs/weather_tab.dart';
+import 'tabs/widget_studio_tab.dart';
+
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
+  final _bridge = WidgetBridgeService();
+  final _weatherService = WeatherService();
+  final _notesService = NotesService();
+
+  int _tabIndex = 0;
+  WidgetConfig _config = const WidgetConfig();
+  WeatherData? _weather;
+  CityPreset _city = WeatherService.vietnamCities.first;
+  bool _useGps = false;
+  bool _loadingWeather = false;
+  SystemStats _stats = const SystemStats();
+  bool _batteryUnrestricted = false;
+
+  Timer? _statsTimer;
+  StreamSubscription<Uri?>? _widgetClickSub;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _bootstrap();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _statsTimer?.cancel();
+    _widgetClickSub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshSystemStats();
+      _checkBatteryStatus();
+    }
+  }
+
+  Future<void> _bootstrap() async {
+    await _bridge.init();
+
+    final loadedCfg = await _bridge.loadConfig();
+    final cachedWeather = await _weatherService.loadCachedWeather();
+    final savedCity = await _weatherService.getSavedCity();
+    final useGps = await _weatherService.getUseGps();
+    final stats = await _bridge.getSystemStats();
+    final batteryOk = await _bridge.isIgnoringBatteryOptimizations();
+
+    if (mounted) {
+      setState(() {
+        _config = loadedCfg;
+        _weather = cachedWeather;
+        _city = savedCity;
+        _useGps = useGps;
+        _stats = stats;
+        _batteryUnrestricted = batteryOk;
+      });
+    }
+
+    await _bridge.saveAndSyncConfig(loadedCfg, weather: cachedWeather);
+
+    // Lắng nghe chạm từ Widget
+    try {
+      final initialUri = await HomeWidget.initiallyLaunchedFromHomeWidget();
+      _handleWidgetUri(initialUri);
+      _widgetClickSub = HomeWidget.widgetClicked.listen(_handleWidgetUri);
+    } catch (_) {}
+
+    _statsTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+      _refreshSystemStats();
+    });
+
+    await _refreshWeather();
+  }
+
+  void _handleWidgetUri(Uri? uri) {
+    if (uri == null || !mounted) return;
+    final tab = uri.queryParameters['tab'] ?? uri.host;
+    int? target;
+    if (tab == 'weather') target = 1;
+    if (tab == 'calendar') target = 2;
+    if (tab == 'system') target = 3;
+    if (tab == 'widget') target = 0;
+    if (target != null && mounted) {
+      setState(() => _tabIndex = target!);
+    }
+  }
+
+  Future<void> _refreshSystemStats() async {
+    final s = await _bridge.getSystemStats();
+    if (mounted) setState(() => _stats = s);
+  }
+
+  Future<void> _checkBatteryStatus() async {
+    final ok = await _bridge.isIgnoringBatteryOptimizations();
+    if (mounted) setState(() => _batteryUnrestricted = ok);
+  }
+
+  Future<void> _refreshWeather() async {
+    if (_loadingWeather) return;
+    if (mounted) setState(() => _loadingWeather = true);
+
+    try {
+      double lat = _city.lat;
+      double lon = _city.lon;
+      String locName = _city.name;
+
+      if (_useGps) {
+        final gps = await _weatherService.tryResolveGpsLocation();
+        if (gps != null) {
+          lat = gps.lat;
+          lon = gps.lon;
+          locName = gps.name;
+        }
+      }
+
+      final fresh = await _weatherService.fetchWeather(
+        lat: lat,
+        lon: lon,
+        locationName: locName,
+      );
+
+      if (mounted) {
+        setState(() => _weather = fresh);
+      }
+      await _bridge.saveWeatherToWidget(fresh);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Không cập nhật được thời tiết: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loadingWeather = false);
+    }
+  }
+
+  Future<void> _updateConfig(WidgetConfig newCfg) async {
+    setState(() => _config = newCfg);
+    await _bridge.saveAndSyncConfig(newCfg, weather: _weather);
+  }
+
+  Future<void> _pinWidget() async {
+    await _bridge.saveAndSyncConfig(_config, weather: _weather);
+    final pinned = await _bridge.requestPinWidget();
+    if (!mounted) return;
+    if (!pinned) {
+      showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Thêm Widget ra màn hình chính'),
+          content: const Text(
+            'Thiết bị hoặc Launcher hiện tại yêu cầu thêm thủ công:\n\n'
+            '1. Ra màn hình chính và nhấn giữ khoảng trống.\n'
+            '2. Chọn mục "Tiện ích" (Widgets).\n'
+            '3. Tìm "PML Widget" và kéo thả ra màn hình chính.',
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Đã hiểu'),
+            ),
+          ],
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final titles = [
+      'PML Widget · Tuỳ chỉnh',
+      'Thời tiết',
+      'Lịch Việt',
+      'Hệ thống & Pin',
+    ];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          titles[_tabIndex],
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        centerTitle: false,
+      ),
+      body: IndexedStack(
+        index: _tabIndex,
+        children: [
+          WidgetStudioTab(
+            config: _config,
+            weather: _weather,
+            stats: _stats,
+            onConfigChanged: _updateConfig,
+            onPinWidget: _pinWidget,
+            onRefreshAll: () async {
+              await _refreshSystemStats();
+              await _refreshWeather();
+            },
+          ),
+          WeatherTab(
+            weather: _weather,
+            useGps: _useGps,
+            isLoading: _loadingWeather,
+            currentCity: _city,
+            weatherService: _weatherService,
+            onToggleGps: (v) async {
+              await _weatherService.setUseGps(v);
+              setState(() => _useGps = v);
+              await _refreshWeather();
+            },
+            onSelectCity: (city) async {
+              await _weatherService.saveCity(city);
+              await _weatherService.setUseGps(false);
+              setState(() {
+                _city = city;
+                _useGps = false;
+              });
+              await _refreshWeather();
+            },
+            onRefresh: _refreshWeather,
+          ),
+          VietCalendarTab(notesService: _notesService),
+          SystemSettingsTab(
+            stats: _stats,
+            config: _config,
+            isBatteryUnrestricted: _batteryUnrestricted,
+            onConfigChanged: _updateConfig,
+            onRequestBatteryUnrestricted: () async {
+              await _bridge.requestIgnoreBatteryOptimizations();
+              await Future<void>.delayed(const Duration(seconds: 1));
+              await _checkBatteryStatus();
+            },
+            onRequestNotificationPermission: _bridge.requestNotificationPermission,
+          ),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tabIndex,
+        onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.widgets_outlined),
+            selectedIcon: Icon(Icons.widgets),
+            label: 'Widget',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.wb_sunny_outlined),
+            selectedIcon: Icon(Icons.wb_sunny),
+            label: 'Thời tiết',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.calendar_month_outlined),
+            selectedIcon: Icon(Icons.calendar_month),
+            label: 'Lịch Việt',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.memory_outlined),
+            selectedIcon: Icon(Icons.memory),
+            label: 'Hệ thống',
+          ),
+        ],
+      ),
+    );
+  }
+}
