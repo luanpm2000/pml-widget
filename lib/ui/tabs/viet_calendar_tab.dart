@@ -376,13 +376,13 @@ class _VietCalendarTabState extends State<VietCalendarTab> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Ghi chú & Nhắc lịch (${dayNotes.length})',
+              'Ghi chú (${dayNotes.length})',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
             FilledButton.tonalIcon(
               onPressed: _addNoteDialog,
               icon: const Icon(Icons.add),
-              label: const Text('Thêm ghi chú'),
+              label: const Text('Thêm'),
             ),
           ],
         ),

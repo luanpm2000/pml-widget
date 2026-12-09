@@ -289,18 +289,23 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                 }
 
                 "htcPro" -> {
-                    views.setInt(R.id.tv_clock_hour, "setBackgroundResource", cardBgRes)
-                    views.setInt(R.id.tv_clock_minute, "setBackgroundResource", cardBgRes)
-                    views.setTextViewTextSize(R.id.tv_clock_hour, TypedValue.COMPLEX_UNIT_SP, 34f * finalClockScale)
+                    val flipBgRes = if (isLight) R.drawable.bg_flip_light else R.drawable.bg_flip_dark
+                    views.setInt(R.id.flip_box_hour, "setBackgroundResource", flipBgRes)
+                    views.setInt(R.id.flip_box_minute, "setBackgroundResource", flipBgRes)
+
+                    val flipTextSp = 42f * clockScale.coerceIn(0.8f, 1.15f)
+                    views.setTextViewTextSize(R.id.tv_clock_hour, TypedValue.COMPLEX_UNIT_SP, flipTextSp)
                     views.setTextColor(R.id.tv_clock_hour, textColor)
-                    views.setTextViewTextSize(R.id.tv_clock_minute, TypedValue.COMPLEX_UNIT_SP, 34f * finalClockScale)
+                    views.setTextViewTextSize(R.id.tv_clock_minute, TypedValue.COMPLEX_UNIT_SP, flipTextSp)
                     views.setTextColor(R.id.tv_clock_minute, textColor)
                     views.setTextColor(R.id.tv_flip_colon, textColor)
 
                     views.setViewVisibility(R.id.area_weather, if (showWeather) View.VISIBLE else View.GONE)
                     views.setImageViewBitmap(R.id.iv_weather_icon, weatherIconBmp)
-                    views.setTextViewText(R.id.tv_weather_temp, "${weatherTemp}C · $weatherLoc")
+                    views.setTextViewText(R.id.tv_weather_temp, weatherTemp)
                     views.setTextColor(R.id.tv_weather_temp, textColor)
+                    views.setTextViewText(R.id.tv_weather_desc, "$weatherCond · $weatherLoc")
+                    views.setTextColor(R.id.tv_weather_desc, subTextColor)
 
                     val dateLabel = if (showLunar) {
                         "$weekdayStr, $dayNum/$monthNum • ÂL ${lunar.shortLabel()} ($dayCanChi)"
@@ -310,6 +315,7 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(R.id.tv_date, dateLabel)
                     views.setTextColor(R.id.tv_date, textColor)
 
+                    views.setInt(R.id.tv_battery, "setBackgroundResource", cardBgRes)
                     views.setViewVisibility(R.id.tv_battery, if (showBattery) View.VISIBLE else View.GONE)
                     views.setTextViewText(
                         R.id.tv_battery,
@@ -321,7 +327,7 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                             stats.batteryTempC
                         )
                     )
-                    views.setTextColor(R.id.tv_battery, accentColor)
+                    views.setTextColor(R.id.tv_battery, textColor)
                 }
 
                 else -> {

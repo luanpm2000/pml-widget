@@ -249,15 +249,15 @@ class _WeatherTabState extends State<WeatherTab> {
             child: Column(
               children: [
                 SwitchListTile(
-                  title: const Text('Tự động định vị GPS + mạng'),
-                  subtitle: const Text('Cập nhật địa danh & thời tiết theo vị trí thực'),
+                  title: const Text('Định vị GPS tự động'),
+                  subtitle: const Text('Tự cập nhật thời tiết theo vị trí hiện tại'),
                   value: widget.useGps,
                   onChanged: (v) => widget.onToggleGps(v),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.edit_location_alt_outlined),
-                  title: const Text('Chọn vị trí thủ công'),
+                  title: const Text('Chọn thành phố'),
                   subtitle: Text(widget.currentCity.name),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: _openCityPicker,
@@ -268,7 +268,7 @@ class _WeatherTabState extends State<WeatherTab> {
           if (w != null && w.hourly.isNotEmpty) ...[
             const SizedBox(height: 20),
             Text(
-              'Dự báo theo giờ (24h)',
+              'Theo giờ',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
@@ -315,7 +315,7 @@ class _WeatherTabState extends State<WeatherTab> {
           if (w != null && w.daily.isNotEmpty) ...[
             const SizedBox(height: 20),
             Text(
-              'Dự báo 7 ngày tới',
+              '7 ngày tới',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),

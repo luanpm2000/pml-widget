@@ -204,10 +204,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final titles = [
-      'PML Widget · Tuỳ chỉnh',
+      'PML Widget',
       'Thời tiết',
       'Lịch Việt',
-      'Hệ thống & Pin',
+      'Hệ thống',
     ];
 
     return Scaffold(

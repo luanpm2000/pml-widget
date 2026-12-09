@@ -165,30 +165,30 @@ class WidgetConfig {
   static String layoutTitle(WidgetLayoutStyle style) {
     switch (style) {
       case WidgetLayoutStyle.systemStats:
-        return 'Thông số hệ thống';
+        return 'Thông số máy';
       case WidgetLayoutStyle.classic:
-        return 'Cổ điển · Thời tiết';
+        return 'Cổ điển';
       case WidgetLayoutStyle.simple:
-        return 'Đơn giản · Thời tiết';
+        return 'Đơn giản';
       case WidgetLayoutStyle.combined:
-        return 'Phong cách kết hợp';
+        return 'Kết hợp';
       case WidgetLayoutStyle.htcPro:
-        return 'HTC Pro · Đồng hồ lật';
+        return 'Đồng hồ lật';
     }
   }
 
   static String layoutSubtitle(WidgetLayoutStyle style) {
     switch (style) {
       case WidgetLayoutStyle.systemStats:
-        return 'Pin, nhiệt độ máy, RAM và ổ cứng realtime kèm đồng hồ lớn và lịch tuần.';
+        return 'Đồng hồ, pin, nhiệt, RAM, ổ cứng & lịch';
       case WidgetLayoutStyle.classic:
-        return 'Thời tiết chi tiết kèm pin, nhiệt độ máy và ngày âm dương.';
+        return 'Thời tiết chi tiết, pin, nhiệt & âm lịch';
       case WidgetLayoutStyle.simple:
-        return 'Dòng tên tự nhập, nhiệt độ, vị trí và dự báo gọn nhẹ (không pin).';
+        return 'Tên riêng, đồng hồ, dự báo (không pin)';
       case WidgetLayoutStyle.combined:
-        return 'Đồng hồ dọc, pin, lịch tuần và dự báo 4 ngày trong cùng một widget.';
+        return 'Đồng hồ dọc, pin & dự báo 4 ngày';
       case WidgetLayoutStyle.htcPro:
-        return 'Hai thẻ đồng hồ lật cỡ lớn, ngày dương âm, thẻ pin và icon thời tiết lớn.';
+        return 'Hai thẻ lật lớn, thời tiết, ngày & pin';
     }
   }
 

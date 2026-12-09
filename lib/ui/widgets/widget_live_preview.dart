@@ -726,40 +726,55 @@ class _WidgetLivePreviewState extends State<WidgetLivePreview> {
   ) {
     final hh = _now.hour.toString().padLeft(2, '0');
     final mm = _now.minute.toString().padLeft(2, '0');
+    final scale = cfg.clockScale.clamp(0.8, 1.15);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            _flipCard(hh, cfg.clockScale, textColor),
+            _flipCard(hh, scale, textColor),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
                 ':',
                 style: TextStyle(
-                  fontSize: 28 * cfg.clockScale,
+                  fontSize: 28 * scale,
                   fontWeight: FontWeight.w900,
                   color: textColor,
                 ),
               ),
             ),
-            _flipCard(mm, cfg.clockScale, textColor),
-            const SizedBox(width: 14),
+            _flipCard(mm, scale, textColor),
+            const SizedBox(width: 10),
             if (cfg.showWeather)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(weather?.emoji ?? '⛅', style: const TextStyle(fontSize: 34)),
-                  Text(
-                    weather != null ? '${weather.currentTemp.round()}°C' : '--°C',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: textColor,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(weather?.emoji ?? '⛅', style: const TextStyle(fontSize: 26)),
+                        const SizedBox(width: 4),
+                        Text(
+                          weather != null ? '${weather.currentTemp.round()}°' : '--°',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: textColor,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
+                    Text(
+                      '${weather?.conditionText ?? 'Có mây'} · ${weather?.locationName ?? 'Hà Nội'}',
+                      style: TextStyle(fontSize: 10.5, color: subTextColor, fontWeight: FontWeight.w600),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
               ),
           ],
         ),
@@ -767,30 +782,35 @@ class _WidgetLivePreviewState extends State<WidgetLivePreview> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              '${info.weekdayVi}, ${_now.day}/${_now.month}${cfg.showLunar ? ' • ÂL ${info.lunar.shortLabel}' : ''}',
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: textColor,
+            Flexible(
+              child: Text(
+                '${info.weekdayVi}, ${_now.day}/${_now.month}${cfg.showLunar ? ' • ÂL ${info.lunar.shortLabel} (${info.dayCanChi})' : ''}',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: textColor,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
-            if (cfg.showBattery)
+            if (cfg.showBattery) ...[
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.18),
+                  color: textColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   '${stats.isCharging ? '⚡' : '🔋'} ${stats.batteryLevel}% · ${stats.batteryTempC.toStringAsFixed(0)}°C',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 10.5,
                     fontWeight: FontWeight.w700,
                     color: textColor,
                   ),
                 ),
               ),
+            ],
           ],
         ),
       ],
@@ -798,23 +818,41 @@ class _WidgetLivePreviewState extends State<WidgetLivePreview> {
   }
 
   Widget _flipCard(String digit, double scale, Color textColor) {
+    final w = 64.0 * scale;
+    final h = 68.0 * scale;
     return Container(
-      width: 60 * scale,
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      width: w,
+      height: h,
       decoration: BoxDecoration(
-        color: textColor.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: textColor.withValues(alpha: 0.15)),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        digit,
-        style: TextStyle(
-          fontSize: 30 * scale,
-          fontWeight: FontWeight.w900,
-          color: textColor,
-          height: 1.0,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            textColor.withValues(alpha: 0.16),
+            textColor.withValues(alpha: 0.08),
+          ],
         ),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: textColor.withValues(alpha: 0.2)),
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Text(
+            digit,
+            style: TextStyle(
+              fontSize: 34 * scale,
+              fontWeight: FontWeight.w900,
+              color: textColor,
+              height: 1.0,
+            ),
+          ),
+          Container(
+            height: 1.5,
+            margin: const EdgeInsets.symmetric(horizontal: 5),
+            color: Colors.black.withValues(alpha: 0.25),
+          ),
+        ],
       ),
     );
   }

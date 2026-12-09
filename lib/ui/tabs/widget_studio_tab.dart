@@ -80,7 +80,7 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
           children: [
             Expanded(
               child: Text(
-                'Xem trước Widget trực tiếp',
+                'Xem trước',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -89,11 +89,11 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
             TextButton.icon(
               onPressed: () => setState(() => _wallpaperIndex = (_wallpaperIndex + 1) % 4),
               icon: const Icon(Icons.wallpaper, size: 18),
-              label: const Text('Đổi nền thử'),
+              label: const Text('Đổi nền'),
             ),
             IconButton(
               onPressed: widget.onRefreshAll,
-              tooltip: 'Làm mới dữ liệu',
+              tooltip: 'Làm mới',
               icon: const Icon(Icons.refresh),
             ),
           ],
@@ -105,27 +105,27 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
           stats: widget.stats,
           wallpaperIndex: _wallpaperIndex,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         FilledButton.icon(
           onPressed: widget.onPinWidget,
           style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 14),
+            padding: const EdgeInsets.symmetric(vertical: 13),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
           icon: const Icon(Icons.add_to_home_screen),
           label: const Text(
-            'Thêm Widget ra màn hình chính',
+            'Thêm Widget',
             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 18),
         Text(
-          '5 kiểu bố cục Widget',
+          'Kiểu Widget',
           style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
         SizedBox(
-          height: 106,
+          height: 88,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: WidgetLayoutStyle.values.length,
@@ -134,14 +134,14 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
               final style = WidgetLayoutStyle.values[idx];
               final selected = cfg.layoutStyle == style;
               return InkWell(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(14),
                 onTap: () => widget.onConfigChanged(cfg.copyWith(layoutStyle: style)),
                 child: Container(
-                  width: 185,
-                  padding: const EdgeInsets.all(12),
+                  width: 162,
+                  padding: const EdgeInsets.all(11),
                   decoration: BoxDecoration(
                     color: selected ? cs.primaryContainer : cs.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: selected ? cs.primary : cs.outlineVariant,
                       width: selected ? 1.8 : 1,
@@ -163,10 +163,10 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
                         child: Text(
                           WidgetConfig.layoutSubtitle(style),
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 11,
                             color: cs.onSurfaceVariant,
                           ),
-                          maxLines: 3,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -177,9 +177,9 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
             },
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 18),
         Text(
-          'Diện mạo & Kính lỏng (Liquid Glass)',
+          'Diện mạo',
           style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
@@ -200,7 +200,7 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
         const SizedBox(height: 12),
         if (cfg.appearance == WidgetAppearance.liquidGlass) ...[
           _sliderTile(
-            label: 'Độ trong suốt nền kính',
+            label: 'Độ mờ kính',
             valueLabel: '${cfg.glassOpacity}%',
             value: cfg.glassOpacity.toDouble(),
             min: 0,
@@ -209,7 +209,7 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
           ),
         ],
         _sliderTile(
-          label: 'Bo góc Widget',
+          label: 'Bo góc',
           valueLabel: '${cfg.cornerRadius} dp',
           value: cfg.cornerRadius.toDouble(),
           min: 8,
@@ -217,7 +217,7 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
           onChanged: (v) => widget.onConfigChanged(cfg.copyWith(cornerRadius: v.round())),
         ),
         _sliderTile(
-          label: 'Cỡ chữ đồng hồ',
+          label: 'Cỡ đồng hồ',
           valueLabel: '${(cfg.clockScale * 100).round()}%',
           value: cfg.clockScale,
           min: 0.8,
@@ -228,7 +228,7 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
         ),
         const SizedBox(height: 10),
         _colorPickerRow(
-          title: 'Màu nền tuỳ chỉnh',
+          title: 'Màu nền',
           presets: _bgPresets,
           selectedValue: cfg.customBgColor,
           onSelected: (val) => widget.onConfigChanged(
@@ -239,7 +239,7 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
         ),
         const SizedBox(height: 10),
         _colorPickerRow(
-          title: 'Màu chữ tuỳ chỉnh',
+          title: 'Màu chữ',
           presets: _textPresets,
           selectedValue: cfg.customTextColor,
           onSelected: (val) => widget.onConfigChanged(
@@ -248,11 +248,11 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
                 : cfg.copyWith(customTextColor: val),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         TextField(
           controller: _brandController,
           decoration: InputDecoration(
-            labelText: 'Dòng tên cá nhân / thương hiệu (kiểu Đơn giản)',
+            labelText: 'Tên hiển thị',
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
             suffixIcon: IconButton(
               icon: const Icon(Icons.check),
@@ -265,7 +265,7 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
           onSubmitted: (value) =>
               widget.onConfigChanged(cfg.copyWith(brandText: value.trim())),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         Card(
           elevation: 0,
           color: cs.surfaceContainerLow,
@@ -273,59 +273,54 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Row(
                   children: [
                     const Text(
-                      'Nội dung dải 7 ngày',
+                      'Dải 7 ngày',
                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                     ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: SegmentedButton<WeekRowMode>(
-                        segments: const [
-                          ButtonSegment(value: WeekRowMode.calendar, label: Text('Lịch tuần')),
-                          ButtonSegment(value: WeekRowMode.forecast, label: Text('Thời tiết')),
-                        ],
-                        selected: {cfg.weekRowMode},
-                        onSelectionChanged: (s) =>
-                            widget.onConfigChanged(cfg.copyWith(weekRowMode: s.first)),
-                      ),
+                    const Spacer(),
+                    SegmentedButton<WeekRowMode>(
+                      segments: const [
+                        ButtonSegment(value: WeekRowMode.calendar, label: Text('Lịch')),
+                        ButtonSegment(value: WeekRowMode.forecast, label: Text('Thời tiết')),
+                      ],
+                      selected: {cfg.weekRowMode},
+                      onSelectionChanged: (s) =>
+                          widget.onConfigChanged(cfg.copyWith(weekRowMode: s.first)),
                     ),
                   ],
                 ),
               ),
               const Divider(height: 1),
               SwitchListTile(
-                title: const Text('Hiện giây ở đồng hồ'),
-                subtitle: const Text('Cập nhật từng giây khi dịch vụ nền đang bật'),
+                title: const Text('Hiện giây'),
                 value: cfg.showSeconds,
                 onChanged: (v) => widget.onConfigChanged(cfg.copyWith(showSeconds: v)),
               ),
               SwitchListTile(
-                title: const Text('Hiện Lịch Âm Việt Nam'),
+                title: const Text('Lịch Âm'),
                 value: cfg.showLunar,
                 onChanged: (v) => widget.onConfigChanged(cfg.copyWith(showLunar: v)),
               ),
               SwitchListTile(
-                title: const Text('Hiện Thời tiết & địa danh'),
+                title: const Text('Thời tiết'),
                 value: cfg.showWeather,
                 onChanged: (v) => widget.onConfigChanged(cfg.copyWith(showWeather: v)),
               ),
               SwitchListTile(
-                title: const Text('Hiện Pin & trạng thái sạc'),
+                title: const Text('Pin & sạc'),
                 value: cfg.showBattery,
                 onChanged: (v) => widget.onConfigChanged(cfg.copyWith(showBattery: v)),
               ),
               SwitchListTile(
-                title: const Text('Hiện Nhiệt độ máy'),
+                title: const Text('Nhiệt độ máy'),
                 value: cfg.showTemp,
                 onChanged: (v) => widget.onConfigChanged(cfg.copyWith(showTemp: v)),
               ),
               SwitchListTile(
-                title: const Text('Hiện RAM & Bộ nhớ trong'),
+                title: const Text('RAM & Bộ nhớ'),
                 value: cfg.showRam || cfg.showStorage,
                 onChanged: (v) => widget.onConfigChanged(
                   cfg.copyWith(showRam: v, showStorage: v),
@@ -333,10 +328,8 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
               ),
               const Divider(height: 1),
               SwitchListTile(
-                title: const Text('Chạm vào widget để mở app'),
-                subtitle: const Text(
-                  'Tạm tắt nếu launcher khó nhấn giữ để kéo to nhỏ widget',
-                ),
+                title: const Text('Chạm để mở app'),
+                subtitle: const Text('Tắt tạm khi cần kéo cỡ'),
                 value: cfg.tapToOpen,
                 onChanged: (v) => widget.onConfigChanged(cfg.copyWith(tapToOpen: v)),
               ),
@@ -379,7 +372,7 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
     return Row(
       children: [
         SizedBox(
-          width: 120,
+          width: 82,
           child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
         ),
         Expanded(

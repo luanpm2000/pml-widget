@@ -28,7 +28,7 @@ class SystemSettingsTab extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       children: [
         Text(
-          'Số liệu hệ thống realtime',
+          'Thông số máy',
           style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 10),
@@ -38,24 +38,24 @@ class SystemSettingsTab extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           crossAxisSpacing: 10,
           mainAxisSpacing: 10,
-          childAspectRatio: 1.55,
+          childAspectRatio: 1.65,
           children: [
             _metricCard(
               context,
               icon: stats.isCharging ? Icons.battery_charging_full : Icons.battery_std,
-              title: 'Pin máy',
+              title: 'Pin',
               value: '${stats.batteryLevel}%',
               subtitle: stats.isCharging
                   ? 'Đang sạc'
-                  : (stats.batteryLevel <= 20 ? 'Pin yếu!' : 'Đang dùng pin'),
+                  : (stats.batteryLevel <= 20 ? 'Pin yếu' : 'Ổn định'),
               accent: stats.batteryLevel <= 20 ? cs.error : Colors.green,
             ),
             _metricCard(
               context,
               icon: Icons.thermostat,
-              title: 'Nhiệt độ pin/máy',
+              title: 'Nhiệt độ',
               value: '${stats.batteryTempC.toStringAsFixed(1)}°C',
-              subtitle: stats.batteryTempC >= 41 ? 'Máy đang nóng' : 'Bình thường',
+              subtitle: stats.batteryTempC >= 41 ? 'Máy nóng' : 'Bình thường',
               accent: stats.batteryTempC >= 41 ? cs.error : Colors.orange,
             ),
             _metricCard(
@@ -63,7 +63,7 @@ class SystemSettingsTab extends StatelessWidget {
               icon: Icons.memory,
               title: 'RAM',
               value: '${stats.ramUsedGb.toStringAsFixed(1)} GB',
-              subtitle: 'Tổng ${stats.ramTotalGb.toStringAsFixed(1)} GB',
+              subtitle: 'Tổng ${stats.ramTotalGb.toStringAsFixed(0)} GB',
               accent: cs.primary,
             ),
             _metricCard(
@@ -78,7 +78,7 @@ class SystemSettingsTab extends StatelessWidget {
         ),
         const SizedBox(height: 18),
         Text(
-          'Cấu hình chạy nền & Pin (Android)',
+          'Chạy nền & Pin',
           style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
@@ -89,9 +89,9 @@ class SystemSettingsTab extends StatelessWidget {
           child: Column(
             children: [
               SwitchListTile(
-                title: const Text('Dịch vụ chạy nền liên tục (tốn thêm RAM)'),
+                title: const Text('Cập nhật liên tục'),
                 subtitle: const Text(
-                  'Tắt (khuyên dùng): Đồng hồ vẫn nhảy chuẩn 0 MB RAM nhờ hệ thống, pin/RAM/thời tiết cập nhật nhẹ mỗi 15 phút. Chỉ bật nếu cần cập nhật pin từng giây.',
+                  'Tắt để tiết kiệm RAM. Đồng hồ vẫn tự nhảy, số liệu cập nhật mỗi 15 phút.',
                 ),
                 value: config.realtimeServiceEnabled,
                 onChanged: (v) =>
@@ -103,22 +103,22 @@ class SystemSettingsTab extends StatelessWidget {
                   isBatteryUnrestricted ? Icons.verified_user : Icons.battery_alert,
                   color: isBatteryUnrestricted ? Colors.green : Colors.orange,
                 ),
-                title: const Text('Bỏ qua tối ưu pin cho app'),
+                title: const Text('Không giới hạn pin'),
                 subtitle: Text(
                   isBatteryUnrestricted
-                      ? 'Đã cho phép chạy nền không giới hạn.'
-                      : 'Nên bật để Xiaomi/OPPO/Samsung không đóng Widget ngầm.',
+                      ? 'Đã cho phép chạy nền.'
+                      : 'Giúp Widget không bị hệ thống đóng.',
                 ),
                 trailing: FilledButton.tonal(
                   onPressed: onRequestBatteryUnrestricted,
-                  child: Text(isBatteryUnrestricted ? 'Kiểm tra' : 'Cho phép'),
+                  child: Text(isBatteryUnrestricted ? 'Kiểm tra' : 'Bật'),
                 ),
               ),
               const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.notifications_outlined),
-                title: const Text('Quyền thông báo'),
-                subtitle: const Text('Dùng cho dịch vụ nền và nhắc lịch ghi chú'),
+                title: const Text('Thông báo'),
+                subtitle: const Text('Dùng cho nhắc lịch ghi chú'),
                 trailing: TextButton(
                   onPressed: onRequestNotificationPermission,
                   child: const Text('Cấp quyền'),
@@ -127,26 +127,26 @@ class SystemSettingsTab extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         Card(
           elevation: 0,
           color: cs.secondaryContainer.withValues(alpha: 0.45),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           child: const Padding(
-            padding: EdgeInsets.all(16),
+            padding: EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'PML Widget · Miễn phí & Không cần Key',
+                  'PML Widget · Miễn phí',
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                 ),
-                SizedBox(height: 6),
+                SizedBox(height: 4),
                 Text(
-                  '• Toàn bộ tính năng mở khóa sẵn, không giới hạn ngày dùng thử và không yêu cầu key.\n'
-                  '• Lịch Âm Dương tính chuẩn theo múi giờ Việt Nam (UTC+7) hoàn toàn offline.\n'
-                  '• Kiến trúc Flutter + home_widget sẵn sàng cho Android APK và có thể mở Xcode trên macOS để xuất bản sang iOS WidgetKit.',
-                  style: TextStyle(height: 1.5, fontSize: 13),
+                  '• Mở khoá sẵn toàn bộ tính năng, không cần key.\n'
+                  '• Lịch Việt chuẩn UTC+7 chạy offline.\n'
+                  '• Hỗ trợ Android APK & sẵn sàng cho iOS.',
+                  style: TextStyle(height: 1.45, fontSize: 13),
                 ),
               ],
             ),
