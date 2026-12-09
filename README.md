@@ -3,9 +3,12 @@
 Ứng dụng Home Screen Widget cho Android — **hoàn toàn miễn phí, không cần key kích hoạt**, đóng gói sẵn file `.apk` và chia sẻ code lõi Flutter để mở rộng sang iOS.
 
 ## Tải file APK trực tiếp cho Android
-👉 **[Tải PML Widget v1.0.1 (.apk)](https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.1.apk)**
+* **Hầu hết điện thoại Android đời mới (64-bit / ARM64 — khuyên dùng):**  
+  👉 **[Tải PML Widget v1.0.2 ARM64 (18.5 MB)](https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.2-arm64.apk)**
+* **Máy Android đời cũ (32-bit):**  
+  👉 **[Tải PML Widget v1.0.2 ARM32 (16.1 MB)](https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.2-armeabi-v7a.apk)**
 
-*(Trên điện thoại Android, chỉ cần bấm vào link trên để tải `pml-widget-v1.0.1.apk` về máy và mở để cài đặt).*
+*(Trên điện thoại Android, chỉ cần bấm vào link bản 64-bit để tải về máy và mở để cài đặt).*
 
 ## Tính năng đã tích hợp
 - **5 kiểu bố cục Widget**: Thông số hệ thống, Cổ điển, Đơn giản, Kết hợp, HTC Pro (đồng hồ lật).
