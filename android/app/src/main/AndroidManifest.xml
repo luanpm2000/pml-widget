@@ -34,6 +34,7 @@
             </intent-filter>
             <intent-filter>
                 <action android:name="es.antonborri.home_widget.action.LAUNCH" />
+                <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="pmlwidget" />
             </intent-filter>
         </activity>
