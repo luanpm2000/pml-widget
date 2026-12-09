@@ -246,9 +246,9 @@
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="51% · 6/11G"
+                                android:text="51%"
                                 android:textColor="#FFFFFF"
-                                android:textSize="13sp"
+                                android:textSize="14sp"
                                 android:textStyle="bold" />
 
                             <ProgressBar

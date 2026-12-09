@@ -14,11 +14,12 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center"
+        android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:paddingHorizontal="16dp"
+        android:paddingHorizontal="14dp"
         android:paddingVertical="12dp">
 
+        <!-- Thanh trên: Ngày dương | Thời tiết gọn -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -33,8 +34,8 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="Thứ Tư, 9 tháng 12"
-                android:textColor="#CCFFFFFF"
-                android:textSize="11.5sp"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -46,8 +47,8 @@
 
                 <ImageView
                     android:id="@+id/iv_weather_icon"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:contentDescription="@null"
                     android:scaleType="fitCenter" />
 
@@ -55,10 +56,10 @@
                     android:id="@+id/tv_weather_temp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:text="25° · Hà Nội"
+                    android:layout_marginStart="5dp"
+                    android:text="27° · Hà Nội"
                     android:textColor="#FFFFFF"
-                    android:textSize="11.5sp"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -68,15 +69,16 @@
                     android:layout_marginStart="6dp"
                     android:text="↻"
                     android:textColor="#CCFFFFFF"
-                    android:textSize="13sp" />
+                    android:textSize="14sp" />
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Trung tâm Zen: Đồng hồ căn giữa lớn + Pill Âm lịch -->
         <LinearLayout
             android:id="@+id/area_clock"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
             android:gravity="center"
             android:orientation="vertical">
 
@@ -89,35 +91,83 @@
                 android:includeFontPadding="false"
                 android:letterSpacing="-0.04"
                 android:textColor="#FFFFFF"
-                android:textSize="46sp"
+                android:textSize="48sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_lunar"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_card_dark"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="4dp"
+                android:text="Âm lịch 1/11 · Đinh Tỵ · Ngày Hoàng Đạo"
+                android:textColor="#38BDF8"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tv_lunar"
-            android:layout_width="wrap_content"
+        <!-- Thanh đáy frosted: thông số gọn với chấm màu -->
+        <LinearLayout
+            android:id="@+id/area_system"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
             android:background="@drawable/bg_card_dark"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="4dp"
-            android:text="Âm lịch 1/11 · Đinh Tỵ · Hoàng Đạo"
-            android:textColor="#38BDF8"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="7dp">
 
-        <TextView
-            android:id="@+id/tv_battery"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="🔋 79%  ·  33.0°C  ·  RAM 54%  ·  217 GB"
-            android:textColor="#CCFFFFFF"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            <TextView
+                android:id="@+id/tv_battery"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="● PIN 79%"
+                android:textColor="#4ADE80"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_temp"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="● 34.7°C"
+                android:textColor="#FBBF24"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_ram"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="● RAM 55%"
+                android:textColor="#C084FC"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_storage"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="● 218 GB"
+                android:textColor="#38BDF8"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

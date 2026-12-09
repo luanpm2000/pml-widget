@@ -14,14 +14,15 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center_vertical"
         android:orientation="vertical"
         android:paddingHorizontal="14dp"
         android:paddingVertical="12dp">
 
+        <!-- Hàng trên: Đồng hồ + Ngày/Âm lịch trái | Viên thuốc Thời tiết phải -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
+            android:layout_weight="1"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -30,7 +31,9 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical">
+                android:gravity="center_vertical"
+                android:orientation="vertical"
+                android:paddingEnd="8dp">
 
                 <TextClock
                     android:id="@+id/tv_clock"
@@ -43,6 +46,18 @@
                     android:textColor="#FFFFFF"
                     android:textSize="40sp"
                     android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_date"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Thứ Tư, 9 tháng 12"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <LinearLayout
@@ -52,13 +67,13 @@
                 android:background="@drawable/bg_card_dark"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="6dp">
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="8dp">
 
                 <ImageView
                     android:id="@+id/iv_weather_icon"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
                     android:contentDescription="@null"
                     android:scaleType="fitCenter" />
 
@@ -73,17 +88,18 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:includeFontPadding="false"
-                        android:text="25°"
+                        android:text="27°"
                         android:textColor="#FFFFFF"
-                        android:textSize="15sp"
+                        android:textSize="18sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tv_location"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:ellipsize="end"
                         android:maxLength="14"
-                        android:singleLine="true"
+                        android:maxLines="1"
                         android:text="Hà Nội"
                         android:textColor="#CCFFFFFF"
                         android:textSize="10sp" />
@@ -100,46 +116,58 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Dải viên thuốc Âm lịch + Hoàng đạo -->
         <LinearLayout
             android:id="@+id/card_date_pill"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="6dp"
             android:background="@drawable/bg_card_dark"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="12dp"
+            android:paddingHorizontal="11dp"
             android:paddingVertical="6dp">
 
             <TextView
-                android:id="@+id/tv_date"
+                android:id="@+id/tv_lunar"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Thứ Tư, 9/12 • ÂL 1/11 (Đinh Tỵ)"
+                android:text="Âm lịch: 1/11 · Đinh Tỵ"
                 android:textColor="#FFFFFF"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_day_quality"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="● Hoàng Đạo"
+                android:textColor="#38BDF8"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- 3 viên thuốc thông số kèm thanh tiến trình -->
         <LinearLayout
             android:id="@+id/area_system"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="7dp"
             android:orientation="horizontal">
 
             <LinearLayout
                 android:id="@+id/card_battery"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
+                android:layout_marginEnd="5dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_card_dark"
-                android:gravity="center"
                 android:orientation="vertical"
+                android:paddingHorizontal="9dp"
                 android:paddingVertical="6dp">
 
                 <TextView
@@ -147,7 +175,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="● PIN"
-                    android:textColor="#4ADE80"
+                    android:textColor="#22C55E"
                     android:textSize="9sp"
                     android:textStyle="bold" />
 
@@ -157,19 +185,29 @@
                     android:layout_height="wrap_content"
                     android:text="79%"
                     android:textColor="#FFFFFF"
-                    android:textSize="13sp"
+                    android:textSize="13.5sp"
                     android:textStyle="bold" />
+
+                <ProgressBar
+                    android:id="@+id/pb_battery"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="3.5dp"
+                    android:layout_marginTop="3dp"
+                    android:max="100"
+                    android:progress="79"
+                    android:progressDrawable="@drawable/prog_green" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/card_temp"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="2dp"
+                android:layout_marginEnd="5dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_card_dark"
-                android:gravity="center"
                 android:orientation="vertical"
+                android:paddingHorizontal="9dp"
                 android:paddingVertical="6dp">
 
                 <TextView
@@ -177,7 +215,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="● NHIỆT"
-                    android:textColor="#FBBF24"
+                    android:textColor="#F59E0B"
                     android:textSize="9sp"
                     android:textStyle="bold" />
 
@@ -185,21 +223,30 @@
                     android:id="@+id/tv_temp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="33.0°"
+                    android:text="34.2°C"
                     android:textColor="#FFFFFF"
-                    android:textSize="13sp"
+                    android:textSize="13.5sp"
                     android:textStyle="bold" />
+
+                <ProgressBar
+                    android:id="@+id/pb_temp"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="3.5dp"
+                    android:layout_marginTop="3dp"
+                    android:max="100"
+                    android:progress="50"
+                    android:progressDrawable="@drawable/prog_amber" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/card_ram"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_card_dark"
-                android:gravity="center"
                 android:orientation="vertical"
+                android:paddingHorizontal="9dp"
                 android:paddingVertical="6dp">
 
                 <TextView
@@ -207,7 +254,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="● RAM"
-                    android:textColor="#C084FC"
+                    android:textColor="#A855F7"
                     android:textSize="9sp"
                     android:textStyle="bold" />
 
@@ -215,10 +262,20 @@
                     android:id="@+id/tv_ram"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="54%"
+                    android:text="55%"
                     android:textColor="#FFFFFF"
-                    android:textSize="13sp"
+                    android:textSize="13.5sp"
                     android:textStyle="bold" />
+
+                <ProgressBar
+                    android:id="@+id/pb_ram"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="3.5dp"
+                    android:layout_marginTop="3dp"
+                    android:max="100"
+                    android:progress="55"
+                    android:progressDrawable="@drawable/prog_purple" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
