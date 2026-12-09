@@ -89,9 +89,9 @@ class SystemSettingsTab extends StatelessWidget {
           child: Column(
             children: [
               SwitchListTile(
-                title: const Text('Dịch vụ cập nhật realtime'),
+                title: const Text('Dịch vụ chạy nền liên tục (tốn thêm RAM)'),
                 subtitle: const Text(
-                  'Giữ một thông báo im lặng nhỏ để Widget cập nhật pin, nhiệt độ, RAM và giờ liên tục.',
+                  'Tắt (khuyên dùng): Đồng hồ vẫn nhảy chuẩn 0 MB RAM nhờ hệ thống, pin/RAM/thời tiết cập nhật nhẹ mỗi 15 phút. Chỉ bật nếu cần cập nhật pin từng giây.',
                 ),
                 value: config.realtimeServiceEnabled,
                 onChanged: (v) =>

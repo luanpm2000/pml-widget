@@ -19,62 +19,54 @@
         android:paddingHorizontal="14dp"
         android:paddingVertical="12dp">
 
-        <!-- Thẻ đồng hồ dọc + Pin bên trái -->
-        <FrameLayout
+        <!-- Thẻ đồng hồ dọc + Pin bên trái (XML shape không méo) -->
+        <LinearLayout
             android:id="@+id/area_clock"
             android:layout_width="96dp"
-            android:layout_height="match_parent">
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card_dark"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="12dp">
 
-            <ImageView
-                android:id="@+id/iv_left_card_bg"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:contentDescription="@null"
-                android:scaleType="fitXY" />
+            <TextClock
+                android:id="@+id/tv_clock_hour"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:format12Hour="HH"
+                android:format24Hour="HH"
+                android:includeFontPadding="false"
+                android:textColor="#FFFFFF"
+                android:textSize="34sp"
+                android:textStyle="bold" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:padding="8dp">
+            <TextClock
+                android:id="@+id/tv_clock_minute"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:format12Hour="mm"
+                android:format24Hour="mm"
+                android:includeFontPadding="false"
+                android:textColor="#38BDF8"
+                android:textSize="34sp"
+                android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/tv_clock_hour"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:text="08"
-                    android:textColor="#FFFFFF"
-                    android:textSize="34sp"
-                    android:textStyle="bold" />
+            <TextView
+                android:id="@+id/tv_battery"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="🔋 79%"
+                android:textColor="#CCFFFFFF"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
-                <TextView
-                    android:id="@+id/tv_clock_minute"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:text="56"
-                    android:textColor="#38BDF8"
-                    android:textSize="34sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_battery"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="⚡ 79%"
-                    android:textColor="#CCFFFFFF"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-        </FrameLayout>
-
-        <!-- Cột phải: Ngày + Thời tiết + Dự báo 4 ngày có Icon 3D -->
+        <!-- Cột phải: Ngày + Thời tiết + Dự báo 4 ngày -->
         <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
             android:gravity="center_vertical"
@@ -114,7 +106,8 @@
                     android:id="@+id/iv_weather_icon"
                     android:layout_width="30dp"
                     android:layout_height="30dp"
-                    android:contentDescription="@null" />
+                    android:contentDescription="@null"
+                    android:scaleType="fitCenter" />
 
                 <TextView
                     android:id="@+id/tv_weather_temp"
@@ -139,30 +132,31 @@
             <LinearLayout
                 android:id="@+id/area_forecast"
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:layout_weight="1"
+                android:background="@drawable/bg_card_dark"
                 android:gravity="center"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:paddingVertical="8dp">
 
-                <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
                     <TextView android:id="@+id/fc_day_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T4" android:textColor="#CCFFFFFF" android:textSize="11sp" android:textStyle="bold" />
-                    <ImageView android:id="@+id/fc_icon_0" android:layout_width="24dp" android:layout_height="24dp" android:layout_marginVertical="3dp" android:contentDescription="@null" />
+                    <ImageView android:id="@+id/fc_icon_0" android:layout_width="24dp" android:layout_height="24dp" android:layout_marginVertical="3dp" android:contentDescription="@null" android:scaleType="fitCenter" />
                     <TextView android:id="@+id/fc_temp_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="30°" android:textColor="#FFFFFF" android:textSize="11.5sp" android:textStyle="bold" />
                 </LinearLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
                     <TextView android:id="@+id/fc_day_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T5" android:textColor="#CCFFFFFF" android:textSize="11sp" android:textStyle="bold" />
-                    <ImageView android:id="@+id/fc_icon_1" android:layout_width="24dp" android:layout_height="24dp" android:layout_marginVertical="3dp" android:contentDescription="@null" />
+                    <ImageView android:id="@+id/fc_icon_1" android:layout_width="24dp" android:layout_height="24dp" android:layout_marginVertical="3dp" android:contentDescription="@null" android:scaleType="fitCenter" />
                     <TextView android:id="@+id/fc_temp_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="25°" android:textColor="#FFFFFF" android:textSize="11.5sp" android:textStyle="bold" />
                 </LinearLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
                     <TextView android:id="@+id/fc_day_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T6" android:textColor="#CCFFFFFF" android:textSize="11sp" android:textStyle="bold" />
-                    <ImageView android:id="@+id/fc_icon_2" android:layout_width="24dp" android:layout_height="24dp" android:layout_marginVertical="3dp" android:contentDescription="@null" />
+                    <ImageView android:id="@+id/fc_icon_2" android:layout_width="24dp" android:layout_height="24dp" android:layout_marginVertical="3dp" android:contentDescription="@null" android:scaleType="fitCenter" />
                     <TextView android:id="@+id/fc_temp_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="24°" android:textColor="#FFFFFF" android:textSize="11.5sp" android:textStyle="bold" />
                 </LinearLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
                     <TextView android:id="@+id/fc_day_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T7" android:textColor="#CCFFFFFF" android:textSize="11sp" android:textStyle="bold" />
-                    <ImageView android:id="@+id/fc_icon_3" android:layout_width="24dp" android:layout_height="24dp" android:layout_marginVertical="3dp" android:contentDescription="@null" />
+                    <ImageView android:id="@+id/fc_icon_3" android:layout_width="24dp" android:layout_height="24dp" android:layout_marginVertical="3dp" android:contentDescription="@null" android:scaleType="fitCenter" />
                     <TextView android:id="@+id/fc_temp_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="26°" android:textColor="#FFFFFF" android:textSize="11.5sp" android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>

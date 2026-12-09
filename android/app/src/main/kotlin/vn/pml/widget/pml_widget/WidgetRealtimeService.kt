@@ -26,7 +26,7 @@ class WidgetRealtimeService : Service() {
 
         fun syncServiceState(context: Context) {
             val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
-            val enabled = prefs.getBoolean("cfg_realtimeService", true)
+            val enabled = prefs.getBoolean("cfg_realtimeService", false)
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, PmlAppWidgetProvider::class.java))
 

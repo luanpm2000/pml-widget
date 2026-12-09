@@ -95,13 +95,33 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
             }
 
             val views = RemoteViews(context.packageName, layoutRes)
-            val density = context.resources.displayMetrics.density
 
-            // Tính kích thước thật của widget trên màn hình chính để vẽ Bitmap đúng tỷ lệ 1:1
-            val minWdp = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320)?.takeIf { it > 0 } ?: 320
-            val maxHdp = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180)?.takeIf { it > 0 } ?: 180
-            val widgetWPx = (minWdp * density).toInt().coerceIn(320, 1400)
-            val widgetHPx = (maxHdp * density).toInt().coerceIn(180, 900)
+            // Tính kích thước thật của widget (dp) và giới hạn Bitmap nền ở cạnh dài <= 420px để tiết kiệm RAM tối đa mà vẫn giữ đúng tỷ lệ bo góc
+            val isLandscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val wDp = if (isLandscape) {
+                options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 320)?.takeIf { it > 0 } ?: 320
+            } else {
+                options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320)?.takeIf { it > 0 } ?: 320
+            }
+            val hDp = if (isLandscape) {
+                options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 180)?.takeIf { it > 0 } ?: 180
+            } else {
+                options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180)?.takeIf { it > 0 } ?: 180
+            }
+
+            val maxSide = 440f
+            val scaleFactor = maxSide / maxOf(wDp, hDp).toFloat()
+            val bmpW = (wDp * scaleFactor).toInt().coerceAtLeast(160)
+            val bmpH = (hDp * scaleFactor).toInt().coerceAtLeast(120)
+            val bmpCornerPx = cornerRadius * scaleFactor
+
+            // Tự động nới cỡ đồng hồ khi kéo widget cao/rộng hơn
+            val responsiveScale = when {
+                hDp >= 300 -> 1.28f
+                hDp >= 240 -> 1.15f
+                else -> 1.0f
+            }
+            val finalClockScale = (clockScale * responsiveScale).coerceAtMost(1.5f)
 
             val isNightMode = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES
@@ -119,13 +139,14 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                 Color.blue(textColor)
             )
             val accentColor = if (isLight) Color.parseColor("#2563EB") else Color.parseColor("#38BDF8")
+            val cardBgRes = if (isLight) R.drawable.bg_card_light else R.drawable.bg_card_dark
 
             val bgBitmap = WidgetGraphicsHelper.createBackgroundBitmap(
-                widthPx = widgetWPx,
-                heightPx = widgetHPx,
+                widthPx = bmpW,
+                heightPx = bmpH,
                 appearance = appearance,
                 glassOpacity = glassOpacity,
-                cornerRadiusPx = cornerRadius * density,
+                cornerRadiusPx = bmpCornerPx,
                 customBgColor = customBgColor,
                 isNightFallback = isNightMode
             )
@@ -133,10 +154,7 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
 
             val now = Calendar.getInstance()
             val isDayNow = now.get(Calendar.HOUR_OF_DAY) in 6..18
-            val timeFormat = if (showSeconds) "HH:mm:ss" else "HH:mm"
-            val timeStr = SimpleDateFormat(timeFormat, Locale.getDefault()).format(now.time)
-            val hourStr = SimpleDateFormat("HH", Locale.getDefault()).format(now.time)
-            val minStr = SimpleDateFormat("mm", Locale.getDefault()).format(now.time)
+            val clockPattern = if (showSeconds) "HH:mm:ss" else "HH:mm"
 
             val dayNum = now.get(Calendar.DAY_OF_MONTH)
             val monthNum = now.get(Calendar.MONTH) + 1
@@ -145,17 +163,18 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
             val dayCanChi = LunarCalendarHelper.getDayCanChi(lunar.julianDay)
             val stats = SystemStatsHelper.readStats(context)
 
-            val weatherIconSize = (48 * density).toInt()
+            // Icon thời tiết gọn 72x72px (~20KB RAM)
             val weatherIconBmp = WidgetGraphicsHelper.createWeatherIconBitmap(
                 wmoCode = weatherCode,
                 isDay = isDayNow,
-                sizePx = weatherIconSize
+                sizePx = 72
             )
 
             when (layoutStyle) {
                 "classic" -> {
-                    views.setTextViewText(R.id.tv_clock, timeStr)
-                    views.setTextViewTextSize(R.id.tv_clock, TypedValue.COMPLEX_UNIT_SP, 40f * clockScale)
+                    views.setCharSequence(R.id.tv_clock, "setFormat24Hour", clockPattern)
+                    views.setCharSequence(R.id.tv_clock, "setFormat12Hour", clockPattern)
+                    views.setTextViewTextSize(R.id.tv_clock, TypedValue.COMPLEX_UNIT_SP, 40f * finalClockScale)
                     views.setTextColor(R.id.tv_clock, textColor)
 
                     views.setTextViewText(R.id.tv_date, "$weekdayStr, $dayNum tháng $monthNum")
@@ -171,46 +190,26 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(R.id.tv_weather_temp, weatherTemp)
                     views.setTextColor(R.id.tv_weather_temp, textColor)
 
-                    views.setImageViewBitmap(
-                        R.id.iv_weather_card_bg,
-                        WidgetGraphicsHelper.createGlassCardBitmap(
-                            (160 * density).toInt(), (56 * density).toInt(), isLight, 14f * density
-                        )
-                    )
+                    views.setInt(R.id.card_weather, "setBackgroundResource", cardBgRes)
                     views.setImageViewBitmap(R.id.iv_weather_icon, weatherIconBmp)
                     views.setTextViewText(R.id.tv_weather_desc, weatherCond)
                     views.setTextColor(R.id.tv_weather_desc, textColor)
                     views.setTextViewText(R.id.tv_location, "📍 $weatherLoc")
                     views.setTextColor(R.id.tv_location, subTextColor)
 
-                    val cardW = (170 * density).toInt()
-                    val cardH = (48 * density).toInt()
-                    views.setViewVisibility(R.id.iv_stat_battery, if (showBattery) View.VISIBLE else View.GONE)
-                    views.setImageViewBitmap(
-                        R.id.iv_stat_battery,
-                        WidgetGraphicsHelper.createStatCardBitmap(
-                            cardW, cardH,
-                            if (stats.isCharging) "PIN · SẠC" else "PIN",
-                            "${stats.batteryLevel}%",
-                            if (stats.isCharging) "⚡" else "",
-                            stats.batteryLevel / 100f,
-                            Color.parseColor("#22C55E"),
-                            isLight, density
-                        )
-                    )
-                    views.setViewVisibility(R.id.iv_stat_temp, if (showTemp) View.VISIBLE else View.GONE)
-                    views.setImageViewBitmap(
-                        R.id.iv_stat_temp,
-                        WidgetGraphicsHelper.createStatCardBitmap(
-                            cardW, cardH,
-                            "NHIỆT ĐỘ MÁY",
-                            String.format(Locale.US, "%.1f°C", stats.batteryTempC),
-                            if (stats.batteryTempC >= 40) "Nóng" else "Ổn",
-                            ((stats.batteryTempC - 20.0) / 30.0).toFloat(),
-                            Color.parseColor("#F59E0B"),
-                            isLight, density
-                        )
-                    )
+                    views.setInt(R.id.card_battery, "setBackgroundResource", cardBgRes)
+                    views.setViewVisibility(R.id.card_battery, if (showBattery) View.VISIBLE else View.GONE)
+                    views.setTextViewText(R.id.lbl_battery, if (stats.isCharging) "● PIN ⚡ SẠC" else "● PIN")
+                    views.setTextViewText(R.id.tv_battery, "${stats.batteryLevel}%")
+                    views.setTextColor(R.id.tv_battery, textColor)
+                    views.setProgressBar(R.id.pb_battery, 100, stats.batteryLevel.coerceIn(0, 100), false)
+
+                    views.setInt(R.id.card_temp, "setBackgroundResource", cardBgRes)
+                    views.setViewVisibility(R.id.card_temp, if (showTemp) View.VISIBLE else View.GONE)
+                    views.setTextViewText(R.id.tv_temp, String.format(Locale.US, "%.1f°C", stats.batteryTempC))
+                    views.setTextColor(R.id.tv_temp, textColor)
+                    val tempProg = (((stats.batteryTempC - 20.0) / 30.0) * 100).toInt().coerceIn(5, 100)
+                    views.setProgressBar(R.id.pb_temp, 100, tempProg, false)
                 }
 
                 "simple" -> {
@@ -225,8 +224,9 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(R.id.tv_date, dateLabel)
                     views.setTextColor(R.id.tv_date, subTextColor)
 
-                    views.setTextViewText(R.id.tv_clock, timeStr)
-                    views.setTextViewTextSize(R.id.tv_clock, TypedValue.COMPLEX_UNIT_SP, 40f * clockScale)
+                    views.setCharSequence(R.id.tv_clock, "setFormat24Hour", clockPattern)
+                    views.setCharSequence(R.id.tv_clock, "setFormat12Hour", clockPattern)
+                    views.setTextViewTextSize(R.id.tv_clock, TypedValue.COMPLEX_UNIT_SP, 40f * finalClockScale)
                     views.setTextColor(R.id.tv_clock, textColor)
 
                     views.setViewVisibility(R.id.area_weather, if (showWeather) View.VISIBLE else View.GONE)
@@ -244,24 +244,15 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                         dailyJson = weatherDailyJson,
                         textColor = textColor,
                         subTextColor = subTextColor,
-                        iconSizePx = (24 * density).toInt(),
                         showMinMax = true
                     )
                 }
 
                 "combined" -> {
-                    views.setImageViewBitmap(
-                        R.id.iv_left_card_bg,
-                        WidgetGraphicsHelper.createGlassCardBitmap(
-                            (100 * density).toInt(), (130 * density).toInt(), isLight, 16f * density
-                        )
-                    )
-                    views.setTextViewText(R.id.tv_clock_hour, hourStr)
-                    views.setTextViewTextSize(R.id.tv_clock_hour, TypedValue.COMPLEX_UNIT_SP, 34f * clockScale)
+                    views.setInt(R.id.area_clock, "setBackgroundResource", cardBgRes)
+                    views.setTextViewTextSize(R.id.tv_clock_hour, TypedValue.COMPLEX_UNIT_SP, 34f * finalClockScale)
                     views.setTextColor(R.id.tv_clock_hour, textColor)
-
-                    views.setTextViewText(R.id.tv_clock_minute, minStr)
-                    views.setTextViewTextSize(R.id.tv_clock_minute, TypedValue.COMPLEX_UNIT_SP, 34f * clockScale)
+                    views.setTextViewTextSize(R.id.tv_clock_minute, TypedValue.COMPLEX_UNIT_SP, 34f * finalClockScale)
                     views.setTextColor(R.id.tv_clock_minute, accentColor)
 
                     views.setViewVisibility(R.id.tv_battery, if (showBattery) View.VISIBLE else View.GONE)
@@ -284,6 +275,7 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(R.id.tv_weather_temp, weatherTemp)
                     views.setTextColor(R.id.tv_weather_temp, textColor)
 
+                    views.setInt(R.id.area_forecast, "setBackgroundResource", cardBgRes)
                     populateForecastRow(
                         views = views,
                         dayIds = intArrayOf(R.id.fc_day_0, R.id.fc_day_1, R.id.fc_day_2, R.id.fc_day_3),
@@ -292,22 +284,17 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                         dailyJson = weatherDailyJson,
                         textColor = textColor,
                         subTextColor = subTextColor,
-                        iconSizePx = (26 * density).toInt(),
                         showMinMax = false
                     )
                 }
 
                 "htcPro" -> {
-                    val flipW = (74 * density * clockScale).toInt()
-                    val flipH = (76 * density * clockScale).toInt()
-                    views.setImageViewBitmap(
-                        R.id.iv_flip_hour,
-                        WidgetGraphicsHelper.createFlipDigitBitmap(hourStr, flipW, flipH, textColor, isLight, density)
-                    )
-                    views.setImageViewBitmap(
-                        R.id.iv_flip_minute,
-                        WidgetGraphicsHelper.createFlipDigitBitmap(minStr, flipW, flipH, textColor, isLight, density)
-                    )
+                    views.setInt(R.id.tv_clock_hour, "setBackgroundResource", cardBgRes)
+                    views.setInt(R.id.tv_clock_minute, "setBackgroundResource", cardBgRes)
+                    views.setTextViewTextSize(R.id.tv_clock_hour, TypedValue.COMPLEX_UNIT_SP, 34f * finalClockScale)
+                    views.setTextColor(R.id.tv_clock_hour, textColor)
+                    views.setTextViewTextSize(R.id.tv_clock_minute, TypedValue.COMPLEX_UNIT_SP, 34f * finalClockScale)
+                    views.setTextColor(R.id.tv_clock_minute, textColor)
                     views.setTextColor(R.id.tv_flip_colon, textColor)
 
                     views.setViewVisibility(R.id.area_weather, if (showWeather) View.VISIBLE else View.GONE)
@@ -338,10 +325,11 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                 }
 
                 else -> {
-                    // Kiểu mới: Thông số hệ thống + đồng hồ lớn + thẻ progress bar + dải 7 ngày
-                    views.setTextViewText(R.id.tv_clock, timeStr)
+                    // Kiểu mới: Thông số hệ thống — TextClock + XML Card + ProgressBar thật (không bao giờ méo)
+                    views.setCharSequence(R.id.tv_clock, "setFormat24Hour", clockPattern)
+                    views.setCharSequence(R.id.tv_clock, "setFormat12Hour", clockPattern)
                     val baseClockSp = if (showSeconds) 30f else 38f
-                    views.setTextViewTextSize(R.id.tv_clock, TypedValue.COMPLEX_UNIT_SP, baseClockSp * clockScale)
+                    views.setTextViewTextSize(R.id.tv_clock, TypedValue.COMPLEX_UNIT_SP, baseClockSp * finalClockScale)
                     views.setTextColor(R.id.tv_clock, textColor)
 
                     views.setTextViewText(R.id.tv_date, "$weekdayStr, $dayNum tháng $monthNum")
@@ -363,89 +351,53 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(R.id.tv_location, weatherLoc)
                     views.setTextColor(R.id.tv_location, subTextColor)
 
-                    val cardW = (112 * density).toInt()
-                    val cardH = (56 * density).toInt()
+                    views.setInt(R.id.card_battery, "setBackgroundResource", cardBgRes)
+                    views.setViewVisibility(R.id.card_battery, if (showBattery) View.VISIBLE else View.GONE)
+                    views.setTextViewText(R.id.lbl_battery, if (stats.isCharging) "● PIN ⚡" else "● PIN")
+                    views.setTextViewText(R.id.tv_battery, "${stats.batteryLevel}%")
+                    views.setTextColor(R.id.tv_battery, textColor)
+                    views.setProgressBar(R.id.pb_battery, 100, stats.batteryLevel.coerceIn(0, 100), false)
 
-                    views.setViewVisibility(R.id.iv_stat_battery, if (showBattery) View.VISIBLE else View.GONE)
-                    views.setImageViewBitmap(
-                        R.id.iv_stat_battery,
-                        WidgetGraphicsHelper.createStatCardBitmap(
-                            cardW, cardH,
-                            if (stats.isCharging) "PIN ⚡" else "PIN",
-                            "${stats.batteryLevel}%",
-                            if (stats.batteryLevel <= 20) "Yếu" else "",
-                            stats.batteryLevel / 100f,
-                            Color.parseColor("#22C55E"),
-                            isLight, density
-                        )
-                    )
+                    views.setInt(R.id.card_temp, "setBackgroundResource", cardBgRes)
+                    views.setViewVisibility(R.id.card_temp, if (showTemp) View.VISIBLE else View.GONE)
+                    views.setTextViewText(R.id.tv_temp, String.format(Locale.US, "%.1f°C", stats.batteryTempC))
+                    views.setTextColor(R.id.tv_temp, textColor)
+                    val tempProg = (((stats.batteryTempC - 20.0) / 30.0) * 100).toInt().coerceIn(5, 100)
+                    views.setProgressBar(R.id.pb_temp, 100, tempProg, false)
 
-                    views.setViewVisibility(R.id.iv_stat_temp, if (showTemp) View.VISIBLE else View.GONE)
-                    views.setImageViewBitmap(
-                        R.id.iv_stat_temp,
-                        WidgetGraphicsHelper.createStatCardBitmap(
-                            cardW, cardH,
-                            "NHIỆT ĐỘ",
-                            String.format(Locale.US, "%.1f°C", stats.batteryTempC),
-                            "",
-                            ((stats.batteryTempC - 20.0) / 30.0).toFloat(),
-                            Color.parseColor("#F59E0B"),
-                            isLight, density
-                        )
+                    val ramPct = if (stats.ramTotalGb > 0) {
+                        ((stats.ramUsedGb / stats.ramTotalGb) * 100).toInt().coerceIn(5, 100)
+                    } else 50
+                    views.setInt(R.id.card_ram, "setBackgroundResource", cardBgRes)
+                    views.setViewVisibility(R.id.card_ram, if (showRam) View.VISIBLE else View.GONE)
+                    views.setTextViewText(
+                        R.id.tv_ram,
+                        String.format(Locale.US, "%d%% (%.1fG)", ramPct, stats.ramUsedGb)
                     )
+                    views.setTextColor(R.id.tv_ram, textColor)
+                    views.setProgressBar(R.id.pb_ram, 100, ramPct, false)
 
-                    val ramPct = if (stats.ramTotalGb > 0) (stats.ramUsedGb / stats.ramTotalGb).toFloat() else 0.5f
-                    views.setViewVisibility(R.id.iv_stat_ram, if (showRam) View.VISIBLE else View.GONE)
-                    views.setImageViewBitmap(
-                        R.id.iv_stat_ram,
-                        WidgetGraphicsHelper.createStatCardBitmap(
-                            cardW, cardH,
-                            "RAM",
-                            "${(ramPct * 100).toInt()}%",
-                            String.format(Locale.US, "%.1f/%.0fG", stats.ramUsedGb, stats.ramTotalGb),
-                            ramPct,
-                            Color.parseColor("#A855F7"),
-                            isLight, density
-                        )
-                    )
-
-                    val storageUsedPct = if (stats.storageTotalGb > 0) {
-                        ((stats.storageTotalGb - stats.storageFreeGb) / stats.storageTotalGb).toFloat()
-                    } else 0.4f
-                    views.setViewVisibility(R.id.iv_stat_storage, if (showStorage) View.VISIBLE else View.GONE)
-                    views.setImageViewBitmap(
-                        R.id.iv_stat_storage,
-                        WidgetGraphicsHelper.createStatCardBitmap(
-                            cardW, cardH,
-                            "TRỐNG",
-                            String.format(Locale.US, "%.0f GB", stats.storageFreeGb),
-                            String.format(Locale.US, "/%.0fG", stats.storageTotalGb),
-                            1f - storageUsedPct,
-                            Color.parseColor("#38BDF8"),
-                            isLight, density
-                        )
-                    )
+                    val freePct = if (stats.storageTotalGb > 0) {
+                        ((stats.storageFreeGb / stats.storageTotalGb) * 100).toInt().coerceIn(5, 100)
+                    } else 60
+                    views.setInt(R.id.card_storage, "setBackgroundResource", cardBgRes)
+                    views.setViewVisibility(R.id.card_storage, if (showStorage) View.VISIBLE else View.GONE)
+                    views.setTextViewText(R.id.tv_storage, String.format(Locale.US, "%.0f GB", stats.storageFreeGb))
+                    views.setTextColor(R.id.tv_storage, textColor)
+                    views.setProgressBar(R.id.pb_storage, 100, freePct, false)
 
                     val weekTextIds = intArrayOf(
                         R.id.week_day_0, R.id.week_day_1, R.id.week_day_2, R.id.week_day_3,
                         R.id.week_day_4, R.id.week_day_5, R.id.week_day_6
                     )
-                    val weekBgIds = intArrayOf(
-                        R.id.week_bg_0, R.id.week_bg_1, R.id.week_bg_2, R.id.week_bg_3,
-                        R.id.week_bg_4, R.id.week_bg_5, R.id.week_bg_6
-                    )
                     populateSystemWeekRow(
                         views = views,
                         textIds = weekTextIds,
-                        bgIds = weekBgIds,
                         mode = weekRowMode,
                         dailyJson = weatherDailyJson,
                         showLunar = showLunar,
                         textColor = textColor,
-                        subTextColor = subTextColor,
-                        accentColor = accentColor,
-                        isLight = isLight,
-                        density = density
+                        subTextColor = subTextColor
                     )
                 }
             }
@@ -509,26 +461,12 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
         private fun populateSystemWeekRow(
             views: RemoteViews,
             textIds: IntArray,
-            bgIds: IntArray,
             mode: String,
             dailyJson: String,
             showLunar: Boolean,
             textColor: Int,
-            subTextColor: Int,
-            accentColor: Int,
-            isLight: Boolean,
-            density: Float
+            subTextColor: Int
         ) {
-            val pillBmp = WidgetGraphicsHelper.createBackgroundBitmap(
-                widthPx = (52 * density).toInt(),
-                heightPx = (44 * density).toInt(),
-                appearance = if (isLight) "light" else "liquidGlass",
-                glassOpacity = 70,
-                cornerRadiusPx = 11f * density,
-                customBgColor = accentColor,
-                isNightFallback = false
-            )
-
             if (mode == "forecast") {
                 try {
                     val arr = JSONArray(dailyJson)
@@ -545,10 +483,10 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                             val maxT = Math.round(item.getDouble("tempMax"))
                             views.setTextViewText(textIds[i], "$wd\n$emoji\n$maxT°")
                             if (i == 0) {
-                                views.setImageViewBitmap(bgIds[i], pillBmp)
+                                views.setInt(textIds[i], "setBackgroundResource", R.drawable.bg_today_pill)
                                 views.setTextColor(textIds[i], Color.WHITE)
                             } else {
-                                views.setImageViewBitmap(bgIds[i], null)
+                                views.setInt(textIds[i], "setBackgroundResource", 0)
                                 views.setTextColor(textIds[i], textColor)
                             }
                         }
@@ -575,10 +513,10 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                 val label = if (showLunar) "$wd\n$dayNum\n$lunarTxt" else "$wd\n$dayNum"
                 views.setTextViewText(textIds[i], label)
                 if (isToday) {
-                    views.setImageViewBitmap(bgIds[i], pillBmp)
+                    views.setInt(textIds[i], "setBackgroundResource", R.drawable.bg_today_pill)
                     views.setTextColor(textIds[i], Color.WHITE)
                 } else {
-                    views.setImageViewBitmap(bgIds[i], null)
+                    views.setInt(textIds[i], "setBackgroundResource", 0)
                     views.setTextColor(textIds[i], subTextColor)
                 }
             }
@@ -592,7 +530,6 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
             dailyJson: String,
             textColor: Int,
             subTextColor: Int,
-            iconSizePx: Int,
             showMinMax: Boolean
         ) {
             try {
@@ -612,7 +549,7 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                         views.setTextColor(dayIds[i], subTextColor)
                         views.setImageViewBitmap(
                             iconIds[i],
-                            WidgetGraphicsHelper.createWeatherIconBitmap(code, true, iconSizePx)
+                            WidgetGraphicsHelper.createWeatherIconBitmap(code, true, 56)
                         )
                         views.setTextViewText(
                             tempIds[i],
@@ -636,6 +573,7 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
     ) {
         updateAllWidgets(context)
         scheduleMidnightRefresh(context)
+        WidgetRefreshJobService.schedule(context)
         WidgetRealtimeService.syncServiceState(context)
     }
 
@@ -653,11 +591,13 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
         scheduleMidnightRefresh(context)
+        WidgetRefreshJobService.schedule(context)
         WidgetRealtimeService.syncServiceState(context)
     }
 
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
+        WidgetRefreshJobService.cancel(context)
         context.stopService(Intent(context, WidgetRealtimeService::class.java))
     }
 

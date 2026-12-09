@@ -14,6 +14,7 @@ class BootReceiver : BroadcastReceiver() {
             ReminderReceiver.syncRemindersFromJson(context, savedNotes)
             PmlAppWidgetProvider.updateAllWidgets(context)
             PmlAppWidgetProvider.scheduleMidnightRefresh(context)
+            WidgetRefreshJobService.schedule(context)
             WidgetRealtimeService.syncServiceState(context)
         }
     }

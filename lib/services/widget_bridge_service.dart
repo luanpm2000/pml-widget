@@ -24,7 +24,14 @@ class WidgetBridgeService {
     final raw = prefs.getString(_configKey);
     if (raw == null || raw.isEmpty) return const WidgetConfig();
     try {
-      return WidgetConfig.fromJsonString(raw);
+      var cfg = WidgetConfig.fromJsonString(raw);
+      // Tắt dịch vụ nền ngốn RAM 1 lần khi nâng cấp từ bản cũ (< v1.0.6)
+      if (!(prefs.getBool('migrated_low_ram_v6') ?? false)) {
+        cfg = cfg.copyWith(realtimeServiceEnabled: false);
+        await prefs.setBool('migrated_low_ram_v6', true);
+        await prefs.setString(_configKey, cfg.toJsonString());
+      }
+      return cfg;
     } catch (_) {
       return const WidgetConfig();
     }

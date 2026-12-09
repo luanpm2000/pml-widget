@@ -53,9 +53,24 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _startStatsTimer();
       _refreshSystemStats();
       _checkBatteryStatus();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden) {
+      _statsTimer?.cancel();
+      _statsTimer = null;
     }
+  }
+
+  void _startStatsTimer() {
+    _statsTimer?.cancel();
+    _statsTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (_tabIndex == 0 || _tabIndex == 3) {
+        _refreshSystemStats();
+      }
+    });
   }
 
   Future<void> _bootstrap() async {
@@ -88,9 +103,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       _widgetClickSub = HomeWidget.widgetClicked.listen(_handleWidgetUri);
     } catch (_) {}
 
-    _statsTimer = Timer.periodic(const Duration(seconds: 3), (_) {
-      _refreshSystemStats();
-    });
+    _startStatsTimer();
 
     await _refreshWeather();
   }
