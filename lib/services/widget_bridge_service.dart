@@ -32,9 +32,9 @@ class WidgetBridgeService {
     if (raw == null || raw.isEmpty) return const WidgetConfig();
     try {
       var cfg = WidgetConfig.fromJsonString(raw);
-      if (!(prefs.getBool('migrated_low_ram_v12') ?? false)) {
-        cfg = cfg.copyWith(realtimeServiceEnabled: false);
-        await prefs.setBool('migrated_low_ram_v12', true);
+      if (!(prefs.getBool('migrated_realtime_on_v16') ?? false)) {
+        cfg = cfg.copyWith(realtimeServiceEnabled: true);
+        await prefs.setBool('migrated_realtime_on_v16', true);
         await prefs.setString(_configKey, cfg.toJsonString());
       }
       return cfg;
@@ -144,11 +144,22 @@ class WidgetBridgeService {
     } catch (_) {}
   }
 
-  Future<void> requestNotificationPermission() async {
-    if (!Platform.isAndroid) return;
+  Future<bool> hasNotificationPermission() async {
+    if (!Platform.isAndroid) return true;
     try {
-      await _channel.invokeMethod('requestNotificationPermission');
-    } catch (_) {}
+      return await _channel.invokeMethod<bool>('hasNotificationPermission') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> requestNotificationPermission() async {
+    if (!Platform.isAndroid) return true;
+    try {
+      return await _channel.invokeMethod<bool>('requestNotificationPermission') ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<List<int>> getSystemWallpaperColors() async {

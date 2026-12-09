@@ -6,6 +6,7 @@ class SystemSettingsTab extends StatelessWidget {
   final SystemStats stats;
   final WidgetConfig config;
   final bool isBatteryUnrestricted;
+  final bool isNotificationGranted;
   final ValueChanged<WidgetConfig> onConfigChanged;
   final VoidCallback onRequestBatteryUnrestricted;
   final VoidCallback onRequestNotificationPermission;
@@ -15,6 +16,7 @@ class SystemSettingsTab extends StatelessWidget {
     required this.stats,
     required this.config,
     required this.isBatteryUnrestricted,
+    this.isNotificationGranted = false,
     required this.onConfigChanged,
     required this.onRequestBatteryUnrestricted,
     required this.onRequestNotificationPermission,
@@ -91,7 +93,7 @@ class SystemSettingsTab extends StatelessWidget {
               SwitchListTile(
                 title: const Text('Cập nhật liên tục'),
                 subtitle: const Text(
-                  'Tắt để tiết kiệm RAM & pin. Đồng hồ vẫn tự nhảy, số liệu tự làm mới mỗi 30 phút khi mở màn hình.',
+                  'Cập nhật số liệu Pin, Nhiệt độ, RAM khi sáng màn hình (tắt để tiết kiệm pin tối đa).',
                 ),
                 value: config.realtimeServiceEnabled,
                 onChanged: (v) =>
@@ -116,12 +118,19 @@ class SystemSettingsTab extends StatelessWidget {
               ),
               const Divider(height: 1),
               ListTile(
-                leading: const Icon(Icons.notifications_outlined),
+                leading: Icon(
+                  isNotificationGranted ? Icons.notifications_active : Icons.notifications_off_outlined,
+                  color: isNotificationGranted ? Colors.green : Colors.orange,
+                ),
                 title: const Text('Thông báo'),
-                subtitle: const Text('Dùng cho nhắc lịch ghi chú'),
-                trailing: TextButton(
+                subtitle: Text(
+                  isNotificationGranted
+                      ? 'Đã bật quyền thông báo & nhắc lịch.'
+                      : 'Chạm Cấp quyền để bật nhắc lịch & dịch vụ nền.',
+                ),
+                trailing: FilledButton.tonal(
                   onPressed: onRequestNotificationPermission,
-                  child: const Text('Cấp quyền'),
+                  child: Text(isNotificationGranted ? 'Kiểm tra' : 'Cấp quyền'),
                 ),
               ),
             ],

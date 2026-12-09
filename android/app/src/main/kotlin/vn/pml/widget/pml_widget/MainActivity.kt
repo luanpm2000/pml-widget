@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -23,6 +24,7 @@ class MainActivity : FlutterActivity() {
     private val channelName = "vn.pml.widget/system"
     private var methodChannel: MethodChannel? = null
     private var pendingLocationResult: MethodChannel.Result? = null
+    private var pendingNotificationResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -125,21 +127,11 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success(true)
                     }
+                    "hasNotificationPermission" -> {
+                        result.success(isNotificationAllowed())
+                    }
                     "requestNotificationPermission" -> {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            if (ContextCompat.checkSelfPermission(
-                                    this,
-                                    Manifest.permission.POST_NOTIFICATIONS
-                                ) != PackageManager.PERMISSION_GRANTED
-                            ) {
-                                ActivityCompat.requestPermissions(
-                                    this,
-                                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                                    2001
-                                )
-                            }
-                        }
-                        result.success(true)
+                        handleNotificationPermissionRequest(result)
                     }
                     "syncReminders" -> {
                         val notesJson = call.argument<String>("notesJson") ?: "[]"
@@ -193,6 +185,22 @@ class MainActivity : FlutterActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 2001) {
+            val pending = pendingNotificationResult
+            pendingNotificationResult = null
+            val granted = isNotificationAllowed()
+            if (!granted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val canAskAgain = ActivityCompat.shouldShowRequestPermissionRationale(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS
+                )
+                if (!canAskAgain) {
+                    openNotificationSettings()
+                }
+            }
+            pending?.success(granted)
+            return
+        }
         if (requestCode == 2002) {
             val pending = pendingLocationResult
             pendingLocationResult = null
@@ -200,6 +208,63 @@ class MainActivity : FlutterActivity() {
                 pending?.success(readFastNetworkLocation())
             } else {
                 pending?.success(null)
+            }
+        }
+    }
+
+    private fun isNotificationAllowed(): Boolean {
+        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            return ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        }
+        return true
+    }
+
+    private fun handleNotificationPermissionRequest(result: MethodChannel.Result) {
+        if (isNotificationAllowed()) {
+            openNotificationSettings()
+            result.success(true)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val prefs = getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
+            val askedBefore = prefs.getBoolean("asked_notif_perm", false)
+            val canShowRationale = ActivityCompat.shouldShowRequestPermissionRationale(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            )
+            if (!askedBefore || canShowRationale) {
+                prefs.edit().putBoolean("asked_notif_perm", true).apply()
+                pendingNotificationResult?.success(false)
+                pendingNotificationResult = result
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                    2001
+                )
+                return
+            }
+        }
+        openNotificationSettings()
+        result.success(isNotificationAllowed())
+    }
+
+    private fun openNotificationSettings() {
+        try {
+            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            }
+            startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.parse("package:$packageName")
+                }
+                startActivity(fallback)
+            } catch (_: Exception) {
             }
         }
     }

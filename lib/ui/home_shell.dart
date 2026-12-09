@@ -30,6 +30,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   bool _loadingWeather = false;
   SystemStats _stats = const SystemStats();
   bool _batteryUnrestricted = false;
+  bool _notificationGranted = false;
   bool _hasPinnedWidget = false;
   List<int> _systemWallpaperColors = const [];
 
@@ -57,6 +58,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         _refreshSystemStats();
       }
       _checkBatteryStatus();
+      _checkNotificationStatus();
       _refreshWallpaperColors();
       _refreshPinnedWidgetStatus();
     } else if (state == AppLifecycleState.paused ||
@@ -87,6 +89,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final useGps = await _weatherService.getUseGps();
     final stats = await _bridge.getSystemStats();
     final batteryOk = await _bridge.isIgnoringBatteryOptimizations();
+    final notifOk = await _bridge.hasNotificationPermission();
     final wallpaperColors = await _bridge.getSystemWallpaperColors();
     final hasWidget = await _bridge.hasPinnedWidget();
 
@@ -98,6 +101,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         _useGps = useGps;
         _stats = stats;
         _batteryUnrestricted = batteryOk;
+        _notificationGranted = notifOk;
         _hasPinnedWidget = hasWidget;
         _systemWallpaperColors = wallpaperColors;
       });
@@ -135,6 +139,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   Future<void> _checkBatteryStatus() async {
     final ok = await _bridge.isIgnoringBatteryOptimizations();
     if (mounted) setState(() => _batteryUnrestricted = ok);
+  }
+
+  Future<void> _checkNotificationStatus() async {
+    final ok = await _bridge.hasNotificationPermission();
+    if (mounted) setState(() => _notificationGranted = ok);
   }
 
   Future<void> _refreshWallpaperColors() async {
@@ -306,13 +315,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               stats: _stats,
               config: _config,
               isBatteryUnrestricted: _batteryUnrestricted,
+              isNotificationGranted: _notificationGranted,
               onConfigChanged: _updateConfig,
               onRequestBatteryUnrestricted: () async {
                 await _bridge.requestIgnoreBatteryOptimizations();
                 await Future<void>.delayed(const Duration(seconds: 1));
                 await _checkBatteryStatus();
               },
-              onRequestNotificationPermission: _bridge.requestNotificationPermission,
+              onRequestNotificationPermission: () async {
+                await _bridge.requestNotificationPermission();
+                await Future<void>.delayed(const Duration(milliseconds: 500));
+                await _checkNotificationStatus();
+              },
             ),
           ],
         ),
