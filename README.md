@@ -4,9 +4,9 @@
 
 ## Tải file APK trực tiếp cho Android
 * **Hầu hết điện thoại Android đời mới (64-bit / ARM64 — khuyên dùng):**  
-  👉 **[Tải PML Widget v1.0.4 ARM64 (23.6 MB)](https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.4-arm64.apk)**
+  👉 **[Tải PML Widget v1.0.5 ARM64 (23.7 MB)](https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.5-arm64.apk)**
 * **Máy Android đời cũ (32-bit):**  
-  👉 **[Tải PML Widget v1.0.4 ARM32 (21.2 MB)](https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.4-armeabi-v7a.apk)**
+  👉 **[Tải PML Widget v1.0.5 ARM32 (21.3 MB)](https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.5-armeabi-v7a.apk)**
 
 *(Trên điện thoại Android, chỉ cần bấm vào link bản 64-bit để tải về máy và mở để cài đặt).*
 

@@ -272,16 +272,29 @@ class _WidgetStudioTabState extends State<WidgetStudioTab> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           child: Column(
             children: [
-              ListTile(
-                title: const Text('Nội dung dải 7 ngày'),
-                trailing: SegmentedButton<WeekRowMode>(
-                  segments: const [
-                    ButtonSegment(value: WeekRowMode.calendar, label: Text('Lịch tuần')),
-                    ButtonSegment(value: WeekRowMode.forecast, label: Text('Thời tiết')),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Nội dung dải 7 ngày',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<WeekRowMode>(
+                        segments: const [
+                          ButtonSegment(value: WeekRowMode.calendar, label: Text('Lịch tuần')),
+                          ButtonSegment(value: WeekRowMode.forecast, label: Text('Thời tiết')),
+                        ],
+                        selected: {cfg.weekRowMode},
+                        onSelectionChanged: (s) =>
+                            widget.onConfigChanged(cfg.copyWith(weekRowMode: s.first)),
+                      ),
+                    ),
                   ],
-                  selected: {cfg.weekRowMode},
-                  onSelectionChanged: (s) =>
-                      widget.onConfigChanged(cfg.copyWith(weekRowMode: s.first)),
                 ),
               ),
               const Divider(height: 1),

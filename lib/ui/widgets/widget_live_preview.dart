@@ -212,6 +212,12 @@ class _WidgetLivePreviewState extends State<WidgetLivePreview> {
     Color subTextColor,
     Color accentColor,
   ) {
+    final ramPct = stats.ramTotalGb > 0 ? (stats.ramUsedGb / stats.ramTotalGb).clamp(0.05, 1.0) : 0.5;
+    final freePct = stats.storageTotalGb > 0
+        ? (stats.storageFreeGb / stats.storageTotalGb).clamp(0.05, 1.0)
+        : 0.6;
+    final tempPct = ((stats.batteryTempC - 20.0) / 30.0).clamp(0.05, 1.0);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -220,94 +226,191 @@ class _WidgetLivePreviewState extends State<WidgetLivePreview> {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
+              flex: 9,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     _timeString(cfg),
                     style: TextStyle(
-                      fontSize: (cfg.showSeconds ? 28 : 34) * cfg.clockScale,
+                      fontSize: (cfg.showSeconds ? 28 : 36) * cfg.clockScale,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -1,
                       color: textColor,
-                      height: 1.05,
+                      height: 1.02,
                     ),
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 4),
                   Text(
-                    '${info.weekdayVi}, ${_now.day}/${_now.month}/${_now.year}',
+                    '${info.weekdayVi}, ${_now.day} tháng ${_now.month}',
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                       color: textColor,
                     ),
                   ),
                   if (cfg.showLunar)
                     Text(
-                      'Âm lịch: ${info.lunar.shortLabel} (${info.dayCanChi})',
+                      'Âm lịch: ${info.lunar.shortLabel} · ${info.dayCanChi}',
                       style: TextStyle(fontSize: 11, color: subTextColor),
                     ),
                 ],
               ),
             ),
-            if (cfg.showWeather)
-              Column(
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 11,
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
-                    '${weather?.emoji ?? '⛅'} ${weather != null ? '${weather.currentTemp.round()}°' : '--°'}',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: textColor,
+                  if (cfg.showWeather)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(
+                          weather?.emoji ?? '⛅',
+                          style: const TextStyle(fontSize: 16),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          weather != null ? '${weather.currentTemp.round()}°' : '--°',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: textColor,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            weather?.locationName ?? 'Hà Nội',
+                            style: TextStyle(fontSize: 10.5, color: subTextColor),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      if (cfg.showBattery)
+                        Expanded(
+                          child: _progressStatCard(
+                            label: stats.isCharging ? 'PIN ⚡' : 'PIN',
+                            value: '${stats.batteryLevel}%',
+                            progress: stats.batteryLevel / 100.0,
+                            barColor: const Color(0xFF22C55E),
+                            textColor: textColor,
+                            subTextColor: subTextColor,
+                          ),
+                        ),
+                      if (cfg.showBattery && cfg.showTemp) const SizedBox(width: 5),
+                      if (cfg.showTemp)
+                        Expanded(
+                          child: _progressStatCard(
+                            label: 'NHIỆT ĐỘ',
+                            value: '${stats.batteryTempC.toStringAsFixed(1)}°C',
+                            progress: tempPct,
+                            barColor: const Color(0xFFF59E0B),
+                            textColor: textColor,
+                            subTextColor: subTextColor,
+                          ),
+                        ),
+                    ],
                   ),
-                  Text(
-                    weather?.locationName ?? 'Hà Nội',
-                    style: TextStyle(fontSize: 11, color: subTextColor),
-                  ),
+                  if (cfg.showRam || cfg.showStorage) ...[
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        if (cfg.showRam)
+                          Expanded(
+                            child: _progressStatCard(
+                              label: 'RAM',
+                              value: '${(ramPct * 100).round()}%',
+                              progress: ramPct,
+                              barColor: const Color(0xFFA855F7),
+                              textColor: textColor,
+                              subTextColor: subTextColor,
+                            ),
+                          ),
+                        if (cfg.showRam && cfg.showStorage) const SizedBox(width: 5),
+                        if (cfg.showStorage)
+                          Expanded(
+                            child: _progressStatCard(
+                              label: 'TRỐNG',
+                              value: '${stats.storageFreeGb.toStringAsFixed(0)} GB',
+                              progress: freePct,
+                              barColor: const Color(0xFF38BDF8),
+                              textColor: textColor,
+                              subTextColor: subTextColor,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            if (cfg.showBattery)
-              _statChip(
-                stats.isCharging ? '⚡ PIN' : '🔋 PIN',
-                '${stats.batteryLevel}%',
-                textColor,
-                subTextColor,
-              ),
-            if (cfg.showTemp)
-              _statChip(
-                '🌡️ NHIỆT',
-                '${stats.batteryTempC.toStringAsFixed(1)}°C',
-                textColor,
-                subTextColor,
-              ),
-            if (cfg.showRam)
-              _statChip(
-                '🧠 RAM',
-                '${stats.ramUsedGb.toStringAsFixed(1)}/${stats.ramTotalGb.toStringAsFixed(0)}G',
-                textColor,
-                subTextColor,
-              ),
-            if (cfg.showStorage)
-              _statChip(
-                '💾 TRỐNG',
-                '${stats.storageFreeGb.toStringAsFixed(0)} GB',
-                textColor,
-                subTextColor,
-              ),
+            ),
           ],
         ),
         const SizedBox(height: 10),
         _buildWeekStrip(cfg, weather, textColor, subTextColor, accentColor),
       ],
+    );
+  }
+
+  Widget _progressStatCard({
+    required String label,
+    required String value,
+    required double progress,
+    required Color barColor,
+    required Color textColor,
+    required Color subTextColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(7, 5, 7, 5),
+      decoration: BoxDecoration(
+        color: textColor.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: textColor.withValues(alpha: 0.12)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 5,
+                height: 5,
+                decoration: BoxDecoration(color: barColor, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, color: subTextColor),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: textColor),
+          ),
+          const SizedBox(height: 3),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: progress.clamp(0.05, 1.0),
+              minHeight: 3,
+              backgroundColor: textColor.withValues(alpha: 0.14),
+              valueColor: AlwaysStoppedAnimation<Color>(barColor),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
