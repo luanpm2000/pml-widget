@@ -15,8 +15,8 @@ import kotlin.math.sin
 
 object WidgetGraphicsHelper {
 
-    private val bgCache = LruCache<String, Bitmap>(2)
-    private val iconCache = LruCache<String, Bitmap>(6)
+    private val bgCache = LruCache<String, Bitmap>(4)
+    private val iconCache = LruCache<String, Bitmap>(16)
 
     fun createBackgroundBitmap(
         widthPx: Int,

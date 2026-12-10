@@ -431,7 +431,6 @@ class MainActivity : Activity() {
             }
             providers.add(LocationManager.NETWORK_PROVIDER)
             providers.add(LocationManager.PASSIVE_PROVIDER)
-            providers.add(LocationManager.GPS_PROVIDER)
 
             var best: Location? = null
             for (p in providers) {
@@ -443,7 +442,7 @@ class MainActivity : Activity() {
                 }
             }
 
-            if (best != null && (System.currentTimeMillis() - best.time) < 15 * 60 * 1000L) {
+            if (best != null && (System.currentTimeMillis() - best.time) < 45 * 60 * 1000L) {
                 onDone(best.latitude to best.longitude)
                 return
             }

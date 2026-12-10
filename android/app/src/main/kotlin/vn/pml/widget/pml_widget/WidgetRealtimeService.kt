@@ -47,14 +47,35 @@ class WidgetRealtimeService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var lastBatteryLevel = -1
     private var lastChargingState: Boolean? = null
+    private var lastWidgetSignature = ""
     private var isFetchingWeather = false
     private var isRunning = false
+
+    private fun buildMetricSignature(): String {
+        val prefs = getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
+        val s = SystemStatsHelper.readStats(this)
+        val ramPct = if (s.ramTotalGb > 0) ((s.ramUsedGb / s.ramTotalGb) * 100).toInt() else 50
+        val tempTenths = Math.round(s.batteryTempC * 10.0)
+        val stoGb = Math.round(s.storageFreeGb)
+        val weatherMs = prefs.getLong("weather_updated_ms", 0L)
+        val cal = java.util.Calendar.getInstance()
+        val dayKey = "${cal.get(java.util.Calendar.YEAR)}-${cal.get(java.util.Calendar.DAY_OF_YEAR)}"
+        return "${s.batteryLevel}|${s.isCharging}|$tempTenths|$ramPct|$stoGb|$weatherMs|$dayKey"
+    }
+
+    private fun updateWidgetsIfChanged(force: Boolean = false) {
+        val sig = buildMetricSignature()
+        if (force || sig != lastWidgetSignature) {
+            lastWidgetSignature = sig
+            PmlAppWidgetProvider.updateAllWidgets(this)
+        }
+    }
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
                 Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> {
-                    PmlAppWidgetProvider.updateAllWidgets(this@WidgetRealtimeService)
+                    updateWidgetsIfChanged(force = false)
                     maybeFetchWeatherAsync()
                     scheduleNextTick()
                 }
@@ -75,7 +96,7 @@ class WidgetRealtimeService : Service() {
                         if (!isFirstSticky) {
                             val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
                             if (pm.isInteractive) {
-                                PmlAppWidgetProvider.updateAllWidgets(this@WidgetRealtimeService)
+                                updateWidgetsIfChanged(force = false)
                             }
                         }
                     }
@@ -83,7 +104,7 @@ class WidgetRealtimeService : Service() {
                 Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED -> {
                     val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
                     if (pm.isInteractive) {
-                        PmlAppWidgetProvider.updateAllWidgets(this@WidgetRealtimeService)
+                        updateWidgetsIfChanged(force = false)
                     }
                 }
             }
@@ -115,7 +136,7 @@ class WidgetRealtimeService : Service() {
             val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
             if (!pm.isInteractive) return
 
-            PmlAppWidgetProvider.updateAllWidgets(this@WidgetRealtimeService)
+            updateWidgetsIfChanged(force = false)
             maybeFetchWeatherAsync()
             scheduleNextTick()
         }
@@ -123,10 +144,10 @@ class WidgetRealtimeService : Service() {
 
     private fun scheduleNextTick() {
         handler.removeCallbacks(tickRunnable)
-        val prefs = getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
-        val showSeconds = prefs.getBoolean("cfg_showSeconds", false)
-        val delayMs = if (showSeconds) 1000L else 15000L
-        handler.postDelayed(tickRunnable, delayMs)
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        if (!pm.isInteractive) return
+        // TextClock & AnalogClock tự chạy trong Launcher; service chỉ kiểm tra biến thiên Nhiệt/RAM mỗi 45 giây khi sáng màn
+        handler.postDelayed(tickRunnable, 45_000L)
     }
 
     override fun onCreate() {
@@ -153,7 +174,7 @@ class WidgetRealtimeService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        PmlAppWidgetProvider.updateAllWidgets(this)
+        updateWidgetsIfChanged(force = true)
         scheduleNextTick()
         return START_STICKY
     }

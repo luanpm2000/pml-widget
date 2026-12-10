@@ -4,7 +4,7 @@
 
 ## Tải file APK trực tiếp cho Android
 * **Bản chuẩn cho mọi máy Android 8.0+ (32-bit & 64-bit):**  
-  👉 **[Tải PML Widget v1.0.25 APK (670 KB)](https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.25.apk)**
+  👉 **[Tải PML Widget v1.0.26 APK (670 KB)](https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.26.apk)**
 
 ## Tính năng & Tối ưu
 - **14 kiểu bố cục Widget**: Thông số hệ thống, 4 mẫu Đồng hồ Kim (`AnalogClock`), Theo giờ Pro (5 giờ tới), Lịch Vạn Niên (tờ lịch + Giờ Hoàng Đạo), Bento iOS, Viên thuốc Pill, Tối giản Zen, Đồng hồ lật HTC, Cổ điển, Đơn giản, Kết hợp.
