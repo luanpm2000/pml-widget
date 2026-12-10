@@ -11,72 +11,27 @@
         android:contentDescription="@null"
         android:scaleType="fitXY" />
 
+    <!-- Bento iOS 18 Bất đối xứng 2 cột -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:paddingHorizontal="13dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
         android:paddingVertical="11dp">
 
-        <!-- Hàng Bento trên: Ô Đồng hồ + Lịch | Ô Thời tiết Hero -->
+        <!-- Cột trái (47%): Thẻ Thời tiết Hero lớn trên + Thẻ Thông số Pin/RAM dưới -->
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1.12"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:id="@+id/area_clock"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginEnd="7dp"
-                android:layout_weight="1.05"
-                android:background="@drawable/bg_card_dark"
-                android:gravity="center_vertical"
-                android:orientation="vertical"
-                android:paddingHorizontal="11dp"
-                android:paddingVertical="8dp">
-
-                <TextView
-                    android:id="@+id/tv_date"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:maxLines="1"
-                    android:text="● THỨ TƯ · 9/12"
-                    android:textColor="#38BDF8"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-
-                <TextClock
-                    android:id="@+id/tv_clock"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:format12Hour="HH:mm"
-                    android:format24Hour="HH:mm"
-                    android:includeFontPadding="false"
-                    android:letterSpacing="-0.03"
-                    android:textColor="#FFFFFF"
-                    android:textSize="34sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_lunar"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="ÂL 1/11 · Đinh Tỵ"
-                    android:textColor="#CCFFFFFF"
-                    android:textSize="10.5sp" />
-            </LinearLayout>
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="7dp"
+            android:layout_weight="0.94"
+            android:orientation="vertical">
 
             <LinearLayout
                 android:id="@+id/area_weather"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1.25"
                 android:background="@drawable/bg_card_dark"
                 android:gravity="center_vertical"
                 android:orientation="vertical"
@@ -91,8 +46,8 @@
 
                     <ImageView
                         android:id="@+id/iv_weather_icon"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
                         android:contentDescription="@null"
                         android:scaleType="fitCenter" />
 
@@ -105,7 +60,7 @@
                         android:includeFontPadding="false"
                         android:text="27°"
                         android:textColor="#FFFFFF"
-                        android:textSize="23sp"
+                        android:textSize="26sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -124,7 +79,7 @@
                     android:layout_marginTop="4dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Có mây"
+                    android:text="Có mây · Ẩm 72%"
                     android:textColor="#FFFFFF"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
@@ -139,27 +94,18 @@
                     android:textColor="#CCFFFFFF"
                     android:textSize="10sp" />
             </LinearLayout>
-        </LinearLayout>
-
-        <!-- Hàng Bento dưới: Ô Pin/RAM progress | Ô Dự báo 3 ngày -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_marginTop="7dp"
-            android:layout_weight="0.88"
-            android:orientation="horizontal">
 
             <LinearLayout
                 android:id="@+id/area_system"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginEnd="7dp"
-                android:layout_weight="1.05"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="7dp"
+                android:layout_weight="0.82"
                 android:background="@drawable/bg_card_dark"
                 android:gravity="center_vertical"
                 android:orientation="vertical"
                 android:paddingHorizontal="10dp"
-                android:paddingVertical="7dp">
+                android:paddingVertical="6dp">
 
                 <TextView
                     android:id="@+id/lbl_battery"
@@ -175,9 +121,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:maxLines="1"
-                    android:text="79% · 34.7°C"
+                    android:text="79% · 33.1°C"
                     android:textColor="#FFFFFF"
-                    android:textSize="12sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold" />
 
                 <ProgressBar
@@ -196,15 +142,70 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
                     android:maxLines="1"
-                    android:text="RAM 55% · Trống 218G"
+                    android:text="RAM 53% · Trống 233G"
                     android:textColor="#CCFFFFFF"
-                    android:textSize="10sp" />
+                    android:textSize="9.5sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Cột phải (53%): Thẻ Đồng hồ + Ngày/Âm lịch trên + Dự báo 3 ngày dưới -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1.06"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/area_clock"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1.05"
+                android:background="@drawable/bg_card_dark"
+                android:gravity="center_vertical"
+                android:orientation="vertical"
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="8dp">
+
+                <TextView
+                    android:id="@+id/tv_date"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:text="● THỨ NĂM · 10/12"
+                    android:textColor="#38BDF8"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextClock
+                    android:id="@+id/tv_clock"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:format12Hour="HH:mm"
+                    android:format24Hour="HH:mm"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.03"
+                    android:textColor="#FFFFFF"
+                    android:textSize="34sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_lunar"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="ÂL 2/11 · Mậu Ngọ"
+                    android:textColor="#CCFFFFFF"
+                    android:textSize="10.5sp" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/area_forecast"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="7dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_card_dark"
                 android:gravity="center"
@@ -218,8 +219,8 @@
                     android:layout_weight="1"
                     android:gravity="center"
                     android:orientation="vertical">
-                    <TextView android:id="@+id/fc_day_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T4" android:textColor="#CCFFFFFF" android:textSize="10sp" android:textStyle="bold" />
-                    <ImageView android:id="@+id/fc_icon_0" android:layout_width="20dp" android:layout_height="20dp" android:layout_marginVertical="2dp" android:contentDescription="@null" />
+                    <TextView android:id="@+id/fc_day_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T5" android:textColor="#CCFFFFFF" android:textSize="10sp" android:textStyle="bold" />
+                    <ImageView android:id="@+id/fc_icon_0" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginVertical="3dp" android:contentDescription="@null" />
                     <TextView android:id="@+id/fc_temp_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="27°" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
                 </LinearLayout>
 
@@ -229,8 +230,8 @@
                     android:layout_weight="1"
                     android:gravity="center"
                     android:orientation="vertical">
-                    <TextView android:id="@+id/fc_day_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T5" android:textColor="#CCFFFFFF" android:textSize="10sp" android:textStyle="bold" />
-                    <ImageView android:id="@+id/fc_icon_1" android:layout_width="20dp" android:layout_height="20dp" android:layout_marginVertical="2dp" android:contentDescription="@null" />
+                    <TextView android:id="@+id/fc_day_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T6" android:textColor="#CCFFFFFF" android:textSize="10sp" android:textStyle="bold" />
+                    <ImageView android:id="@+id/fc_icon_1" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginVertical="3dp" android:contentDescription="@null" />
                     <TextView android:id="@+id/fc_temp_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="28°" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
                 </LinearLayout>
 
@@ -240,8 +241,8 @@
                     android:layout_weight="1"
                     android:gravity="center"
                     android:orientation="vertical">
-                    <TextView android:id="@+id/fc_day_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T6" android:textColor="#CCFFFFFF" android:textSize="10sp" android:textStyle="bold" />
-                    <ImageView android:id="@+id/fc_icon_2" android:layout_width="20dp" android:layout_height="20dp" android:layout_marginVertical="2dp" android:contentDescription="@null" />
+                    <TextView android:id="@+id/fc_day_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T7" android:textColor="#CCFFFFFF" android:textSize="10sp" android:textStyle="bold" />
+                    <ImageView android:id="@+id/fc_icon_2" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginVertical="3dp" android:contentDescription="@null" />
                     <TextView android:id="@+id/fc_temp_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="25°" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>

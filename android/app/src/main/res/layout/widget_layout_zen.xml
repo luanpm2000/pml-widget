@@ -17,9 +17,9 @@
         android:gravity="center_horizontal"
         android:orientation="vertical"
         android:paddingHorizontal="14dp"
-        android:paddingVertical="12dp">
+        android:paddingVertical="11dp">
 
-        <!-- Thanh trên: Ngày dương | Thời tiết gọn -->
+        <!-- Thanh trên tối giản: Ngày dương trái | Thời tiết pill phải -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -33,7 +33,7 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Thứ Tư, 9 tháng 12"
+                android:text="Thứ Năm, 10 tháng 12"
                 android:textColor="#FFFFFF"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -42,13 +42,16 @@
                 android:id="@+id/area_weather"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill_dark"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp">
 
                 <ImageView
                     android:id="@+id/iv_weather_icon"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:contentDescription="@null"
                     android:scaleType="fitCenter" />
 
@@ -59,7 +62,7 @@
                     android:layout_marginStart="5dp"
                     android:text="27° · Hà Nội"
                     android:textColor="#FFFFFF"
-                    android:textSize="12sp"
+                    android:textSize="11.5sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -69,11 +72,11 @@
                     android:layout_marginStart="6dp"
                     android:text="↻"
                     android:textColor="#CCFFFFFF"
-                    android:textSize="14sp" />
+                    android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Trung tâm Zen: Đồng hồ căn giữa lớn + Pill Âm lịch -->
+        <!-- Trung tâm StandBy Zen: Đồng hồ cực đại + Pill Âm lịch -->
         <LinearLayout
             android:id="@+id/area_clock"
             android:layout_width="match_parent"
@@ -91,7 +94,7 @@
                 android:includeFontPadding="false"
                 android:letterSpacing="-0.04"
                 android:textColor="#FFFFFF"
-                android:textSize="48sp"
+                android:textSize="50sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -99,26 +102,26 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:background="@drawable/bg_card_dark"
+                android:background="@drawable/bg_pill_dark"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:paddingHorizontal="12dp"
+                android:paddingHorizontal="14dp"
                 android:paddingVertical="4dp"
-                android:text="Âm lịch 1/11 · Đinh Tỵ · Ngày Hoàng Đạo"
+                android:text="Âm lịch 2/11 · Mậu Ngọ · Hoàng Đạo"
                 android:textColor="#38BDF8"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Thanh đáy frosted: thông số gọn với chấm màu -->
+        <!-- Thanh đáy pill 4 thông số -->
         <LinearLayout
             android:id="@+id/area_system"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_card_dark"
+            android:background="@drawable/bg_pill_dark"
             android:gravity="center"
             android:orientation="horizontal"
-            android:paddingHorizontal="10dp"
+            android:paddingHorizontal="12dp"
             android:paddingVertical="7dp">
 
             <TextView
@@ -140,7 +143,7 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:maxLines="1"
-                android:text="● 34.7°C"
+                android:text="● 33.1°C"
                 android:textColor="#FBBF24"
                 android:textSize="10.5sp"
                 android:textStyle="bold" />
@@ -152,7 +155,7 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:maxLines="1"
-                android:text="● RAM 55%"
+                android:text="● RAM 53%"
                 android:textColor="#C084FC"
                 android:textSize="10.5sp"
                 android:textStyle="bold" />
@@ -164,7 +167,7 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:maxLines="1"
-                android:text="● 218 GB"
+                android:text="● 233 GB"
                 android:textColor="#38BDF8"
                 android:textSize="10.5sp"
                 android:textStyle="bold" />

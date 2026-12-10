@@ -167,46 +167,67 @@ object WidgetGraphicsHelper {
     }
 
     private fun drawSun(canvas: Canvas, cx: Float, cy: Float, r: Float, f: Float) {
-        val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val outerGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = RadialGradient(
-                cx, cy, r * 1.65f,
-                Color.argb(110, 255, 200, 50),
-                Color.argb(0, 255, 180, 0),
+                cx, cy, r * 1.9f,
+                Color.argb(135, 255, 210, 60),
+                Color.argb(0, 255, 175, 0),
                 Shader.TileMode.CLAMP
             )
         }
-        canvas.drawCircle(cx, cy, r * 1.65f, glow)
+        canvas.drawCircle(cx, cy, r * 1.9f, outerGlow)
 
         val rayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#FDB813")
-            strokeWidth = 3.2f * f
+            color = Color.parseColor("#FCD34D")
+            strokeWidth = 3.0f * f
             strokeCap = Paint.Cap.ROUND
         }
         for (i in 0 until 8) {
             val angle = Math.toRadians(i * 45.0)
-            val x1 = cx + cos(angle).toFloat() * (r * 1.18f)
-            val y1 = cy + sin(angle).toFloat() * (r * 1.18f)
-            val x2 = cx + cos(angle).toFloat() * (r * 1.45f)
-            val y2 = cy + sin(angle).toFloat() * (r * 1.45f)
+            val x1 = cx + cos(angle).toFloat() * (r * 1.22f)
+            val y1 = cy + sin(angle).toFloat() * (r * 1.22f)
+            val x2 = cx + cos(angle).toFloat() * (r * 1.50f)
+            val y2 = cy + sin(angle).toFloat() * (r * 1.50f)
             canvas.drawLine(x1, y1, x2, y2, rayPaint)
         }
 
         val sunPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 cx - r, cy - r, cx + r, cy + r,
-                Color.parseColor("#FFE066"),
-                Color.parseColor("#FF8C00"),
+                Color.parseColor("#FEF08A"),
+                Color.parseColor("#F97316"),
                 Shader.TileMode.CLAMP
             )
         }
         canvas.drawCircle(cx, cy, r, sunPaint)
+
+        // Subtle 3D specular highlight on upper-left of sun
+        val specPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(
+                cx - r * 0.32f, cy - r * 0.32f, r * 0.72f,
+                Color.argb(115, 255, 255, 255),
+                Color.argb(0, 255, 255, 255),
+                Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawCircle(cx - r * 0.15f, cy - r * 0.15f, r * 0.85f, specPaint)
     }
 
     private fun drawMoon(canvas: Canvas, cx: Float, cy: Float, r: Float, f: Float) {
+        val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(
+                cx, cy, r * 1.75f,
+                Color.argb(85, 253, 224, 71),
+                Color.argb(0, 253, 224, 71),
+                Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawCircle(cx, cy, r * 1.75f, glow)
+
         val moonPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 cx - r, cy - r, cx + r, cy + r,
-                Color.parseColor("#FEF08A"),
+                Color.parseColor("#FEF9C3"),
                 Color.parseColor("#F59E0B"),
                 Shader.TileMode.CLAMP
             )
@@ -217,19 +238,13 @@ object WidgetGraphicsHelper {
         canvas.drawPath(path, moonPaint)
 
         val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FEF9C3") }
-        canvas.drawCircle(cx + r * 0.9f, cy - r * 0.8f, 2.8f * f, starPaint)
-        canvas.drawCircle(cx + r * 1.25f, cy - r * 0.1f, 2.0f * f, starPaint)
+        canvas.drawCircle(cx + r * 0.88f, cy - r * 0.8f, 3.0f * f, starPaint)
+        canvas.drawCircle(cx + r * 1.25f, cy - r * 0.1f, 2.2f * f, starPaint)
     }
 
     private fun drawCloud(canvas: Canvas, cx: Float, cy: Float, scale: Float, dark: Boolean) {
-        val topColor = if (dark) Color.parseColor("#E2E8F0") else Color.parseColor("#FFFFFF")
-        val botColor = if (dark) Color.parseColor("#94A3B8") else Color.parseColor("#CBD5E1")
-
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                cx, cy - 22f * scale, cx, cy + 18f * scale,
-                topColor, botColor, Shader.TileMode.CLAMP
-            )
+        val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(45, 15, 23, 42)
         }
         val path = Path().apply {
             addCircle(cx - 16f * scale, cy + 2f * scale, 14f * scale, Path.Direction.CW)
@@ -240,26 +255,50 @@ object WidgetGraphicsHelper {
                 12f * scale, 12f * scale, Path.Direction.CW
             )
         }
+        canvas.save()
+        canvas.translate(0f, 2.6f * scale)
+        canvas.drawPath(path, shadowPaint)
+        canvas.restore()
+
+        val topColor = if (dark) Color.parseColor("#F1F5F9") else Color.parseColor("#FFFFFF")
+        val botColor = if (dark) Color.parseColor("#94A3B8") else Color.parseColor("#D8E2EE")
+
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                cx, cy - 24f * scale, cx, cy + 18f * scale,
+                topColor, botColor, Shader.TileMode.CLAMP
+            )
+        }
         canvas.drawPath(path, paint)
     }
 
     private fun drawRainDrops(canvas: Canvas, f: Float) {
         val dropPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#38BDF8")
-            strokeWidth = 4.2f * f
+            shader = LinearGradient(
+                0f, 64f * f, 0f, 84f * f,
+                Color.parseColor("#7DD3FC"),
+                Color.parseColor("#0284C7"),
+                Shader.TileMode.CLAMP
+            )
+            strokeWidth = 4.4f * f
             strokeCap = Paint.Cap.ROUND
         }
-        val xs = floatArrayOf(32f, 48f, 64f)
+        val xs = floatArrayOf(31f, 47f, 63f)
         for (i in xs.indices) {
             val x = xs[i] * f
-            val yTop = (66f + (i % 2) * 5f) * f
-            canvas.drawLine(x, yTop, x - 4f * f, yTop + 12f * f, dropPaint)
+            val yTop = (65f + (i % 2) * 5f) * f
+            canvas.drawLine(x, yTop, x - 4.5f * f, yTop + 13f * f, dropPaint)
         }
     }
 
     private fun drawLightning(canvas: Canvas, f: Float) {
         val boltPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#FACC15")
+            shader = LinearGradient(
+                45f * f, 54f * f, 58f * f, 90f * f,
+                Color.parseColor("#FEF08A"),
+                Color.parseColor("#F97316"),
+                Shader.TileMode.CLAMP
+            )
             style = Paint.Style.FILL
         }
         val path = Path().apply {

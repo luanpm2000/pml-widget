@@ -26,13 +26,16 @@ class WidgetStudioTabView(
 
     private val styles = listOf(
         StyleSpec("systemStats", "Thông số máy", "Đồng hồ, pin, nhiệt, RAM, ổ cứng & lịch"),
-        StyleSpec("classic", "Cổ điển", "Thời tiết chi tiết, pin, nhiệt & âm lịch"),
-        StyleSpec("simple", "Đơn giản", "Đồng hồ, thời tiết & dự báo gọn nhẹ"),
+        StyleSpec("hourlyPro", "Theo giờ Pro", "Dự báo 5 giờ tới, đồng hồ & âm lịch"),
+        StyleSpec("lunarCalendar", "Lịch Vạn Niên", "Tờ lịch nổi, Can Chi & Giờ Hoàng Đạo"),
+        StyleSpec("analogDash", "Đồng hồ Kim", "Mặt đồng hồ kim tối giản & thời tiết"),
+        StyleSpec("bentoGrid", "Bento Đa khối", "Ô Bento iOS bất đối xứng & dự báo"),
+        StyleSpec("materialYou", "Viên thuốc Pill", "Viên thuốc Material You bo tròn hiện đại"),
+        StyleSpec("htcPro", "Đồng hồ lật", "Hai thẻ lật glossy, thời tiết & âm lịch"),
+        StyleSpec("minimalZen", "Tối giản Zen", "Giờ cực đại căn giữa & Hoàng Đạo"),
+        StyleSpec("simple", "Đơn giản", "One UI gọn gàng kèm dự báo 4 ngày"),
         StyleSpec("combined", "Kết hợp", "Đồng hồ dọc, pin & dự báo 4 ngày"),
-        StyleSpec("htcPro", "Đồng hồ lật", "Hai thẻ lật lớn, thời tiết, ngày & pin"),
-        StyleSpec("materialYou", "Viên thuốc Pill", "Phong cách One UI / Pixel bo tròn hiện đại"),
-        StyleSpec("bentoGrid", "Bento Đa khối", "Ô Bento iOS thời tiết lớn & dự báo"),
-        StyleSpec("minimalZen", "Tối giản Zen", "Giờ căn giữa lớn, Âm lịch & Hoàng Đạo")
+        StyleSpec("classic", "Cổ điển", "Thời tiết chi tiết, pin, nhiệt & RAM")
     )
 
     private val bgPresets = listOf(

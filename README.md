@@ -1,13 +1,13 @@
-# PML Widget (Android Kotlin thuần · Siêu nhẹ 473 KB)
+# PML Widget (Android Kotlin thuần · Siêu nhẹ 487 KB)
 
-Ứng dụng Home Screen Widget cho Android viết bằng **Android Kotlin thuần 100%** (bỏ hoàn toàn engine đa nền tảng), **dung lượng chỉ ~473 KB (0.46 MB)**, hoàn toàn miễn phí và tối ưu RAM/pin tối đa.
+Ứng dụng Home Screen Widget cho Android viết bằng **Android Kotlin thuần 100%** (bỏ hoàn toàn engine đa nền tảng), **dung lượng chỉ ~487 KB (0.48 MB)**, hoàn toàn miễn phí và tối ưu RAM/pin tối đa.
 
 ## Tải file APK trực tiếp cho Android
 * **Bản chuẩn cho mọi máy Android 8.0+ (32-bit & 64-bit):**  
-  👉 **[Tải PML Widget v1.0.22 APK (473 KB)](https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.22.apk)**
+  👉 **[Tải PML Widget v1.0.23 APK (487 KB)](https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.23.apk)**
 
 ## Tính năng & Tối ưu
-- **8 kiểu bố cục Widget**: Thông số hệ thống, Bento Đa khối, Viên thuốc Pill, Tối giản Zen, Cổ điển, Đơn giản, Kết hợp, Đồng hồ lật HTC.
+- **11 kiểu bố cục Widget**: Thông số hệ thống, Theo giờ Pro (5 giờ tới), Lịch Vạn Niên (tờ lịch + Giờ Hoàng Đạo), Đồng hồ Kim (AnalogClock), Bento iOS bất đối xứng, Viên thuốc Pill, Tối giản Zen, Đồng hồ lật HTC, Cổ điển, Đơn giản, Kết hợp.
 - **Tự động lấy màu nền máy**: Xem trước widget trực tiếp trên bảng màu trích xuất từ hình nền đang sử dụng trên điện thoại (không cần quyền bộ nhớ).
 - **3 diện mạo**: Chuẩn sáng, Chuẩn tối, và **Liquid Glass** (kính lỏng tuỳ chỉnh độ trong suốt 0–100%, bo góc 8–36dp, bảng màu tự do HSV/HEX).
 - **Lịch Âm Dương Việt Nam (múi giờ UTC+7)**: Thuật toán thiên văn Hồ Ngọc Đức chạy offline 100%, Can Chi ngày/tháng/năm/giờ, Giờ Hoàng Đạo, Ngày Hoàng Đạo/Hắc Đạo, 12 Trực, Hướng xuất hành, Ngày lễ Việt Nam, và **Ghi chú + Nhắc lịch thông báo**.

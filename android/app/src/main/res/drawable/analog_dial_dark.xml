@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Mặt kính tối mờ -->
+    <path
+        android:fillColor="#26FFFFFF"
+        android:strokeColor="#55FFFFFF"
+        android:strokeWidth="1.8"
+        android:pathData="M54,3 A51,51 0 1,1 53.99,3 Z" />
+    <!-- 4 vạch chính 12, 3, 6, 9 giờ -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:pathData="M54,10 L54,17 M98,54 L91,54 M54,98 L54,91 M10,54 L17,54" />
+    <!-- 8 chấm phụ các giờ còn lại -->
+    <path
+        android:fillColor="#99FFFFFF"
+        android:pathData="M75.5,16.8 A1.6,1.6 0 1,1 75.49,16.8 Z
+                          M91.2,32.5 A1.6,1.6 0 1,1 91.19,32.5 Z
+                          M91.2,75.5 A1.6,1.6 0 1,1 91.19,75.5 Z
+                          M75.5,91.2 A1.6,1.6 0 1,1 75.49,91.2 Z
+                          M32.5,91.2 A1.6,1.6 0 1,1 32.49,91.2 Z
+                          M16.8,75.5 A1.6,1.6 0 1,1 16.79,75.5 Z
+                          M16.8,32.5 A1.6,1.6 0 1,1 16.79,32.5 Z
+                          M32.5,16.8 A1.6,1.6 0 1,1 32.49,16.8 Z" />
+</vector>
