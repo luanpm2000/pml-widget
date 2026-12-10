@@ -1,10 +1,10 @@
-# PML Widget (Android Kotlin thuần · Siêu nhẹ 487 KB)
+# PML Widget (Android Kotlin thuần · Siêu nhẹ 661 KB)
 
-Ứng dụng Home Screen Widget cho Android viết bằng **Android Kotlin thuần 100%** (bỏ hoàn toàn engine đa nền tảng), **dung lượng chỉ ~487 KB (0.48 MB)**, hoàn toàn miễn phí và tối ưu RAM/pin tối đa.
+Ứng dụng Home Screen Widget cho Android viết bằng **Android Kotlin thuần 100%** (bỏ hoàn toàn engine đa nền tảng), **dung lượng chỉ ~661 KB (0.65 MB)**, hoàn toàn miễn phí và tối ưu RAM/pin tối đa.
 
 ## Tải file APK trực tiếp cho Android
 * **Bản chuẩn cho mọi máy Android 8.0+ (32-bit & 64-bit):**  
-  👉 **[Tải PML Widget v1.0.23 APK (487 KB)](https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.23.apk)**
+  👉 **[Tải PML Widget v1.0.24 APK (661 KB)](https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.24.apk)**
 
 ## Tính năng & Tối ưu
 - **11 kiểu bố cục Widget**: Thông số hệ thống, Theo giờ Pro (5 giờ tới), Lịch Vạn Niên (tờ lịch + Giờ Hoàng Đạo), Đồng hồ Kim (AnalogClock), Bento iOS bất đối xứng, Viên thuốc Pill, Tối giản Zen, Đồng hồ lật HTC, Cổ điển, Đơn giản, Kết hợp.

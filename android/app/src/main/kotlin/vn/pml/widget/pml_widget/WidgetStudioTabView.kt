@@ -1,13 +1,17 @@
 package vn.pml.widget.pml_widget
 
+import android.app.Dialog
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
+import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.Window
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
@@ -20,7 +24,7 @@ class WidgetStudioTabView(
     context: Context,
     private val onPinOrReplaceClicked: () -> Unit,
     private val onRefreshAllClicked: () -> Unit
-) : ScrollView(context) {
+) : LinearLayout(context) {
 
     private data class StyleSpec(val key: String, val title: String, val subtitle: String)
 
@@ -47,10 +51,19 @@ class WidgetStudioTabView(
         0xFF38BDF8.toInt(), 0xFFFDE047.toInt(), 0xFFF472B6.toInt(), 0xFF34D399.toInt()
     )
 
+    private val pinnedHeader = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        val h = UiHelper.dp(context, 16f)
+        setPadding(h, UiHelper.dp(context, 4f), h, UiHelper.dp(context, 8f))
+    }
+    private val scrollBody = ScrollView(context).apply {
+        isVerticalScrollBarEnabled = false
+        layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f)
+    }
     private val content = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         val h = UiHelper.dp(context, 16f)
-        setPadding(h, UiHelper.dp(context, 6f), h, UiHelper.dp(context, 26f))
+        setPadding(h, UiHelper.dp(context, 2f), h, UiHelper.dp(context, 24f))
     }
 
     private var wallpaperIndex = 0
@@ -66,8 +79,10 @@ class WidgetStudioTabView(
     private var colorRowsHolder: LinearLayout? = null
 
     init {
-        isVerticalScrollBarEnabled = false
-        addView(content)
+        orientation = VERTICAL
+        addView(pinnedHeader)
+        scrollBody.addView(content)
+        addView(scrollBody)
         rebuildAll()
     }
 
@@ -128,11 +143,12 @@ class WidgetStudioTabView(
     }
 
     fun rebuildAll() {
+        pinnedHeader.removeAllViews()
         content.removeAllViews()
         val pal = UiHelper.palette(context)
         val p = prefs()
 
-        // Header Row: Xem trước + Nền máy + Refresh
+        // Pinned Header Row: Xem trước + Nền máy + Refresh
         val topRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -142,13 +158,13 @@ class WidgetStudioTabView(
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             text = "Xem trước"
             setTextColor(pal.textPrimary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f)
             setTypeface(typeface, Typeface.BOLD)
         })
         btnWallpaper = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(UiHelper.dp(context, 10f), UiHelper.dp(context, 6f), UiHelper.dp(context, 10f), UiHelper.dp(context, 6f))
+            setPadding(UiHelper.dp(context, 10f), UiHelper.dp(context, 4f), UiHelper.dp(context, 10f), UiHelper.dp(context, 4f))
             setOnClickListener {
                 wallpaperIndex = (wallpaperIndex + 1) % 5
                 updateWallpaperButton()
@@ -162,18 +178,18 @@ class WidgetStudioTabView(
             text = "↻"
             setTextColor(pal.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
-            setPadding(UiHelper.dp(context, 10f), UiHelper.dp(context, 4f), UiHelper.dp(context, 4f), UiHelper.dp(context, 4f))
+            setPadding(UiHelper.dp(context, 10f), UiHelper.dp(context, 2f), UiHelper.dp(context, 4f), UiHelper.dp(context, 2f))
             setOnClickListener { onRefreshAllClicked() }
         })
-        content.addView(topRow)
+        pinnedHeader.addView(topRow)
 
-        // Live Preview Frame
+        // Pinned Live Preview Frame (stays visible while scrolling controls below!)
         previewBackdrop = FrameLayout(context).apply {
-            val pad = UiHelper.dp(context, 13f)
+            val pad = UiHelper.dp(context, 11f)
             setPadding(pad, pad, pad, pad)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                UiHelper.dp(context, 248f)
+                UiHelper.dp(context, 212f)
             )
         }
         previewHolder = FrameLayout(context).apply {
@@ -183,7 +199,7 @@ class WidgetStudioTabView(
             )
         }
         previewBackdrop!!.addView(previewHolder)
-        content.addView(previewBackdrop)
+        pinnedHeader.addView(previewBackdrop)
         refreshPreviewOnly()
 
         // Action CTA button: Thêm / Thay thế Widget
@@ -191,27 +207,47 @@ class WidgetStudioTabView(
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = UiHelper.dp(context, 12f) }
+            ).apply { topMargin = UiHelper.dp(context, 9f) }
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             setTypeface(typeface, Typeface.BOLD)
-            setPadding(0, UiHelper.dp(context, 13f), 0, UiHelper.dp(context, 13f))
+            setPadding(0, UiHelper.dp(context, 11f), 0, UiHelper.dp(context, 11f))
             background = UiHelper.gradientBox(
                 intArrayOf(Color.parseColor("#0EA5E9"), Color.parseColor("#6366F1")),
-                UiHelper.dp(context, 15f)
+                UiHelper.dp(context, 14f)
             )
             setOnClickListener { onPinOrReplaceClicked() }
         }
         updatePinButton()
-        content.addView(tvPinBtn)
+        pinnedHeader.addView(tvPinBtn)
 
-        // Kiểu Widget Horizontal Cards
-        content.addView(UiHelper.sectionTitle(context, "Kiểu Widget", pal))
-        val hScroll = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
-        styleCardsHolder = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-        hScroll.addView(styleCardsHolder)
-        content.addView(hScroll)
+        // Kiểu Widget Section: 1-tap visual Gallery header + 2-column vertical chip grid
+        val styleHead = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, UiHelper.dp(context, 8f), 0, UiHelper.dp(context, 8f))
+        }
+        styleHead.addView(TextView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            text = "Kiểu Widget (${styles.size})"
+            setTextColor(pal.textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTypeface(typeface, Typeface.BOLD)
+        })
+        styleHead.addView(TextView(context).apply {
+            text = "Xem tất cả mẫu ⊞"
+            setTextColor(pal.accent)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(UiHelper.dp(context, 10f), UiHelper.dp(context, 5f), UiHelper.dp(context, 10f), UiHelper.dp(context, 5f))
+            background = UiHelper.roundedBox(pal.selectedBg, UiHelper.dp(context, 12f), pal.cardBorder, 1)
+            setOnClickListener { showStyleGalleryDialog(pal) }
+        })
+        content.addView(styleHead)
+
+        styleCardsHolder = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(styleCardsHolder)
         rebuildStyleCards(pal)
 
         // Diện mạo Segmented Control
@@ -369,43 +405,237 @@ class WidgetStudioTabView(
         val holder = styleCardsHolder ?: return
         holder.removeAllViews()
         val current = prefs().getString("cfg_layoutStyle", "systemStats") ?: "systemStats"
+
+        val totalSlots = styles.size + 1 // 11 styles + 1 Gallery button = 12 balanced 2-col tiles
+        for (rowIdx in 0 until totalSlots step 2) {
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = UiHelper.dp(context, 7f) }
+            }
+            for (col in 0..1) {
+                val idx = rowIdx + col
+                val isLeft = col == 0
+                if (idx < styles.size) {
+                    val spec = styles[idx]
+                    val selected = current == spec.key
+                    val chip = LinearLayout(context).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        layoutParams = LinearLayout.LayoutParams(
+                            0,
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            1f
+                        ).apply { if (isLeft) marginEnd = UiHelper.dp(context, 7f) }
+                        setPadding(UiHelper.dp(context, 11f), UiHelper.dp(context, 9f), UiHelper.dp(context, 10f), UiHelper.dp(context, 9f))
+                        background = UiHelper.roundedBox(
+                            fillColor = if (selected) pal.selectedBg else pal.cardBg,
+                            radiusPx = UiHelper.dp(context, 14f),
+                            strokeColor = if (selected) pal.selectedBorder else pal.cardBorder,
+                            strokePx = UiHelper.dp(context, if (selected) 2f else 1f)
+                        )
+                        setOnClickListener {
+                            prefs().edit().putString("cfg_layoutStyle", spec.key).apply()
+                            rebuildStyleCards(pal)
+                            syncWidgets()
+                        }
+                    }
+                    chip.addView(TextView(context).apply {
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                        text = spec.title
+                        maxLines = 1
+                        ellipsize = TextUtils.TruncateAt.END
+                        setTextColor(if (selected) pal.accent else pal.textPrimary)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                        setTypeface(typeface, if (selected) Typeface.BOLD else Typeface.NORMAL)
+                    })
+                    if (selected) {
+                        chip.addView(TextView(context).apply {
+                            text = "✓"
+                            setTextColor(pal.accent)
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                            setTypeface(typeface, Typeface.BOLD)
+                        })
+                    }
+                    row.addView(chip)
+                } else {
+                    val galleryTile = LinearLayout(context).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER
+                        layoutParams = LinearLayout.LayoutParams(
+                            0,
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            1f
+                        )
+                        setPadding(UiHelper.dp(context, 10f), UiHelper.dp(context, 9f), UiHelper.dp(context, 10f), UiHelper.dp(context, 9f))
+                        background = UiHelper.roundedBox(
+                            fillColor = pal.selectedBg,
+                            radiusPx = UiHelper.dp(context, 14f),
+                            strokeColor = pal.accent,
+                            strokePx = UiHelper.dp(context, 1.2f)
+                        )
+                        setOnClickListener { showStyleGalleryDialog(pal) }
+                    }
+                    galleryTile.addView(TextView(context).apply {
+                        text = "⊞  Thư viện ảnh"
+                        maxLines = 1
+                        setTextColor(pal.accent)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                        setTypeface(typeface, Typeface.BOLD)
+                    })
+                    row.addView(galleryTile)
+                }
+            }
+            holder.addView(row)
+        }
+    }
+
+    private fun showStyleGalleryDialog(pal: AppPalette) {
+        val dlg = Dialog(context)
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dlg.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        val outer = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            val pad = UiHelper.dp(context, 16f)
+            setPadding(pad, UiHelper.dp(context, 14f), pad, pad)
+            val outerBg = if (pal.isDark) Color.parseColor("#0F172A") else Color.parseColor("#F8FAFC")
+            background = UiHelper.roundedBox(outerBg, UiHelper.dp(context, 24f), pal.cardBorder, 1)
+        }
+
+        val header = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, UiHelper.dp(context, 10f))
+        }
+        header.addView(TextView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            text = "Chọn kiểu Widget (${styles.size})"
+            setTextColor(pal.textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            setTypeface(typeface, Typeface.BOLD)
+        })
+        header.addView(TextView(context).apply {
+            text = "Đóng"
+            setTextColor(pal.accent)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(UiHelper.dp(context, 10f), UiHelper.dp(context, 4f), UiHelper.dp(context, 4f), UiHelper.dp(context, 4f))
+            setOnClickListener { dlg.dismiss() }
+        })
+        outer.addView(header)
+
+        val current = prefs().getString("cfg_layoutStyle", "systemStats") ?: "systemStats"
+        val gradColors = resolveBackdropColors(wallpaperIndex)
+        val opts = Bundle().apply {
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 320)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 185)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 185)
+        }
+
+        val scroll = ScrollView(context).apply {
+            isVerticalScrollBarEnabled = true
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (context.resources.displayMetrics.heightPixels * 0.72f).toInt()
+            )
+        }
+        val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+
         for (spec in styles) {
             val selected = current == spec.key
             val card = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(
-                    UiHelper.dp(context, 154f),
-                    UiHelper.dp(context, 82f)
-                ).apply { marginEnd = UiHelper.dp(context, 10f) }
-                val pad = UiHelper.dp(context, 11f)
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = UiHelper.dp(context, 12f) }
+                val pad = UiHelper.dp(context, 10f)
                 setPadding(pad, pad, pad, pad)
                 background = UiHelper.roundedBox(
                     fillColor = if (selected) pal.selectedBg else pal.cardBg,
-                    radiusPx = UiHelper.dp(context, 16f),
-                    strokeColor = if (selected) pal.selectedBorder else pal.cardBorder,
-                    strokePx = UiHelper.dp(context, if (selected) 2f else 1f)
+                    radiusPx = UiHelper.dp(context, 18f),
+                    strokeColor = if (selected) pal.accent else pal.cardBorder,
+                    strokePx = UiHelper.dp(context, if (selected) 2.2f else 1f)
                 )
                 setOnClickListener {
                     prefs().edit().putString("cfg_layoutStyle", spec.key).apply()
                     rebuildStyleCards(pal)
                     syncWidgets()
+                    dlg.dismiss()
                 }
             }
-            card.addView(TextView(context).apply {
+
+            val titleRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(UiHelper.dp(context, 4f), 0, UiHelper.dp(context, 4f), UiHelper.dp(context, 6f))
+            }
+            val titleCol = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            titleCol.addView(TextView(context).apply {
                 text = spec.title
-                setTextColor(pal.textPrimary)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+                setTextColor(if (selected) pal.accent else pal.textPrimary)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
                 setTypeface(typeface, Typeface.BOLD)
             })
-            card.addView(TextView(context).apply {
+            titleCol.addView(TextView(context).apply {
                 text = spec.subtitle
                 setTextColor(pal.textSecondary)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
-                setPadding(0, UiHelper.dp(context, 4f), 0, 0)
-                maxLines = 2
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
             })
-            holder.addView(card)
+            titleRow.addView(titleCol)
+            titleRow.addView(TextView(context).apply {
+                text = if (selected) "Đang chọn ✓" else "Chọn"
+                setTextColor(if (selected) Color.WHITE else pal.accent)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(UiHelper.dp(context, 10f), UiHelper.dp(context, 4f), UiHelper.dp(context, 10f), UiHelper.dp(context, 4f))
+                background = UiHelper.roundedBox(
+                    if (selected) pal.accent else pal.selectedBg,
+                    UiHelper.dp(context, 10f)
+                )
+            })
+            card.addView(titleRow)
+
+            // Live rendered miniature widget preview
+            val previewFrame = FrameLayout(context).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    UiHelper.dp(context, 212f)
+                )
+                val p = UiHelper.dp(context, 9f)
+                setPadding(p, p, p, p)
+                background = UiHelper.gradientBox(gradColors, UiHelper.dp(context, 16f))
+            }
+            try {
+                val rv = PmlAppWidgetProvider.buildRemoteViews(context, opts, overrideStyle = spec.key)
+                previewFrame.addView(
+                    rv.apply(context, previewFrame),
+                    FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT
+                    )
+                )
+            } catch (_: Exception) {
+            }
+            card.addView(previewFrame)
+            list.addView(card)
         }
+
+        scroll.addView(list)
+        outer.addView(scroll)
+        dlg.setContentView(outer)
+        val dm = context.resources.displayMetrics
+        dlg.window?.setLayout((dm.widthPixels * 0.94f).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT)
+        dlg.show()
     }
 
     private fun rebuildColorRows(pal: AppPalette) {

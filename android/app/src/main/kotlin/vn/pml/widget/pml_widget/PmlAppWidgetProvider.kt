@@ -57,9 +57,9 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
             am.set(AlarmManager.RTC, cal.timeInMillis, pi)
         }
 
-        fun buildRemoteViews(context: Context, options: Bundle?): RemoteViews {
+        fun buildRemoteViews(context: Context, options: Bundle?, overrideStyle: String? = null): RemoteViews {
             val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
-            val layoutStyle = prefs.getString("cfg_layoutStyle", "systemStats") ?: "systemStats"
+            val layoutStyle = overrideStyle ?: (prefs.getString("cfg_layoutStyle", "systemStats") ?: "systemStats")
             val appearance = prefs.getString("cfg_appearance", "liquidGlass") ?: "liquidGlass"
             val glassOpacity = SystemStatsHelper.readIntSafe(prefs.all["cfg_glassOpacity"], 42)
             val cornerRadius = SystemStatsHelper.readIntSafe(prefs.all["cfg_cornerRadius"], 24)

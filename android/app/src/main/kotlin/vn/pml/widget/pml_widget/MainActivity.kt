@@ -279,7 +279,7 @@ class MainActivity : Activity() {
             val col = if (sel) pal.accent else pal.textSecondary
             icon.iconColor = col
             lbl.setTextColor(col)
-            lbl.setTypeface(null, if (sel) Typeface.BOLD else Typeface.NORMAL)
+            lbl.setTypeface(lbl.typeface, if (sel) Typeface.BOLD else Typeface.NORMAL)
         }
     }
 

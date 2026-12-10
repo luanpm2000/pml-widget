@@ -209,7 +209,7 @@ class SystemTabView(
         for ((key, btn) in intervalBtns) {
             val active = key == mode
             btn.setTextColor(if (active) Color.WHITE else pal.textSecondary)
-            btn.setTypeface(null, if (active) Typeface.BOLD else Typeface.NORMAL)
+            btn.setTypeface(btn.typeface, if (active) Typeface.BOLD else Typeface.NORMAL)
             btn.background = if (active) UiHelper.roundedBox(pal.accent, UiHelper.dp(context, 9f)) else null
         }
         tvIntervalDesc.text = when (mode) {

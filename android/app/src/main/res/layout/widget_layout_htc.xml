@@ -1,212 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_root"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-    <ImageView
-        android:id="@+id/widget_bg_image"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:contentDescription="@null"
-        android:scaleType="fitXY" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:paddingHorizontal="13dp"
-        android:paddingVertical="11dp">
-
-        <!-- Hàng trên: 2 Thẻ lật lớn bên trái | Cụm Thời tiết nổi HTC Sense bên phải -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:id="@+id/area_clock"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1.38"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <FrameLayout
-                    android:id="@+id/flip_box_hour"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_flip_dark">
-
-                    <TextClock
-                        android:id="@+id/tv_clock_hour"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:format12Hour="HH"
-                        android:format24Hour="HH"
-                        android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:letterSpacing="-0.03"
-                        android:textColor="#FFFFFF"
-                        android:textSize="48sp"
-                        android:textStyle="bold" />
-
-                    <!-- Khe lật giữa mỏng sắc nét -->
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_gravity="center_vertical"
-                        android:layout_marginHorizontal="6dp"
-                        android:background="#28000000"
-                        android:contentDescription="@null" />
-                </FrameLayout>
-
-                <TextView
-                    android:id="@+id/tv_flip_colon"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:paddingHorizontal="4dp"
-                    android:text=":"
-                    android:textColor="#CCFFFFFF"
-                    android:textSize="26sp"
-                    android:textStyle="bold" />
-
-                <FrameLayout
-                    android:id="@+id/flip_box_minute"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_flip_dark">
-
-                    <TextClock
-                        android:id="@+id/tv_clock_minute"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:format12Hour="mm"
-                        android:format24Hour="mm"
-                        android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:letterSpacing="-0.03"
-                        android:textColor="#FFFFFF"
-                        android:textSize="48sp"
-                        android:textStyle="bold" />
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_gravity="center_vertical"
-                        android:layout_marginHorizontal="6dp"
-                        android:background="#28000000"
-                        android:contentDescription="@null" />
-                </FrameLayout>
-            </LinearLayout>
-
-            <!-- Thời tiết HTC nổi tự nhiên không bị đóng hộp nặng -->
-            <LinearLayout
-                android:id="@+id/area_weather"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="10dp"
-                android:layout_weight="0.95"
-                android:gravity="center_vertical"
-                android:orientation="vertical">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <ImageView
-                        android:id="@+id/iv_weather_icon"
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:contentDescription="@null"
-                        android:scaleType="fitCenter" />
-
-                    <TextView
-                        android:id="@+id/tv_weather_temp"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="4dp"
-                        android:layout_weight="1"
-                        android:includeFontPadding="false"
-                        android:text="27°"
-                        android:textColor="#FFFFFF"
-                        android:textSize="26sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/btn_refresh"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:padding="2dp"
-                        android:text="↻"
-                        android:textColor="#CCFFFFFF"
-                        android:textSize="15sp" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/tv_weather_desc"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="Có mây"
-                    android:textColor="#FFFFFF"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_weather_extra"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="Hà Nội · Ẩm 72%"
-                    android:textColor="#CCFFFFFF"
-                    android:textSize="10.5sp" />
-            </LinearLayout>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent">
+  <ImageView android:id="@+id/widget_bg_image" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:scaleType="fitXY" />
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:paddingHorizontal="13dp" android:paddingVertical="11dp">
+    <!-- Hàng trên: 2 Thẻ lật lớn bên trái | Cụm Thời tiết nổi HTC Sense bên phải -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical" android:orientation="horizontal">
+      <LinearLayout android:id="@+id/area_clock" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.38" android:gravity="center_vertical" android:orientation="horizontal">
+        <FrameLayout android:id="@+id/flip_box_hour" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/bg_flip_dark">
+          <TextClock android:id="@+id/tv_clock_hour" android:layout_width="match_parent" android:layout_height="match_parent" android:format12Hour="HH" android:format24Hour="HH" android:gravity="center" android:includeFontPadding="false" android:letterSpacing="-0.03" android:textColor="#FFFFFF" android:textSize="48sp" android:textStyle="bold" android:fontFamily="@font/pjs_bold" />
+          <!-- Khe lật giữa mỏng sắc nét -->
+          <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center_vertical" android:layout_marginHorizontal="6dp" android:background="#28000000" android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView android:id="@+id/tv_flip_colon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="4dp" android:text=":" android:textColor="#CCFFFFFF" android:textSize="26sp" android:textStyle="bold" android:fontFamily="@font/pjs_bold" />
+        <FrameLayout android:id="@+id/flip_box_minute" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/bg_flip_dark">
+          <TextClock android:id="@+id/tv_clock_minute" android:layout_width="match_parent" android:layout_height="match_parent" android:format12Hour="mm" android:format24Hour="mm" android:gravity="center" android:includeFontPadding="false" android:letterSpacing="-0.03" android:textColor="#FFFFFF" android:textSize="48sp" android:textStyle="bold" android:fontFamily="@font/pjs_bold" />
+          <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center_vertical" android:layout_marginHorizontal="6dp" android:background="#28000000" android:contentDescription="@null" />
+        </FrameLayout>
+      </LinearLayout>
+      <!-- Thời tiết HTC nổi tự nhiên không bị đóng hộp nặng -->
+      <LinearLayout android:id="@+id/area_weather" android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginStart="10dp" android:layout_weight="0.95" android:gravity="center_vertical" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+          <ImageView android:id="@+id/iv_weather_icon" android:layout_width="44dp" android:layout_height="44dp" android:contentDescription="@null" android:scaleType="fitCenter" />
+          <TextView android:id="@+id/tv_weather_temp" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:layout_weight="1" android:includeFontPadding="false" android:text="27°" android:textColor="#FFFFFF" android:textSize="26sp" android:textStyle="bold" android:fontFamily="@font/pjs_bold" />
+          <TextView android:id="@+id/btn_refresh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:padding="2dp" android:text="↻" android:textColor="#CCFFFFFF" android:textSize="15sp" android:fontFamily="@font/pjs_medium" />
         </LinearLayout>
-
-        <!-- Thanh đáy viên thuốc gọn: Ngày Dương · Âm lịch · Pin & Nhiệt -->
-        <LinearLayout
-            android:id="@+id/card_footer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="9dp"
-            android:background="@drawable/bg_pill_dark"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="13dp"
-            android:paddingVertical="7dp">
-
-            <TextView
-                android:id="@+id/tv_date"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Thứ Năm, 10/12 • ÂL 2/11 (Mậu Ngọ)"
-                android:textColor="#FFFFFF"
-                android:textSize="11.5sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_battery"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="● 79% · 33°C"
-                android:textColor="#4ADE80"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+        <TextView android:id="@+id/tv_weather_desc" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:ellipsize="end" android:maxLines="1" android:text="Có mây" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" android:fontFamily="@font/pjs_bold" />
+        <TextView android:id="@+id/tv_weather_extra" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:ellipsize="end" android:maxLines="1" android:text="Hà Nội · Ẩm 72%" android:textColor="#CCFFFFFF" android:textSize="10.5sp" android:fontFamily="@font/pjs_medium" />
+      </LinearLayout>
     </LinearLayout>
+    <!-- Thanh đáy viên thuốc gọn: Ngày Dương · Âm lịch · Pin & Nhiệt -->
+    <LinearLayout android:id="@+id/card_footer" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="9dp" android:background="@drawable/bg_pill_dark" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="13dp" android:paddingVertical="7dp">
+      <TextView android:id="@+id/tv_date" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:text="Thứ Năm, 10/12 • ÂL 2/11 (Mậu Ngọ)" android:textColor="#FFFFFF" android:textSize="11.5sp" android:textStyle="bold" android:fontFamily="@font/pjs_bold" />
+      <TextView android:id="@+id/tv_battery" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="● 79% · 33°C" android:textColor="#4ADE80" android:textSize="11sp" android:textStyle="bold" android:fontFamily="@font/pjs_bold" />
+    </LinearLayout>
+  </LinearLayout>
 </FrameLayout>
