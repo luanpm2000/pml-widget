@@ -2,147 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/vietnamese_lunar.dart';
 import '../../models/weather_data.dart';
-import '../../services/weather_service.dart';
 
-class WeatherTab extends StatefulWidget {
+class WeatherTab extends StatelessWidget {
   final WeatherData? weather;
-  final bool useGps;
   final bool isLoading;
-  final CityPreset currentCity;
-  final Future<void> Function(bool) onToggleGps;
-  final Future<void> Function(CityPreset) onSelectCity;
   final Future<void> Function() onRefresh;
-  final WeatherService weatherService;
 
   const WeatherTab({
     super.key,
     required this.weather,
-    required this.useGps,
     required this.isLoading,
-    required this.currentCity,
-    required this.onToggleGps,
-    required this.onSelectCity,
     required this.onRefresh,
-    required this.weatherService,
   });
 
   @override
-  State<WeatherTab> createState() => _WeatherTabState();
-}
-
-class _WeatherTabState extends State<WeatherTab> {
-  Future<void> _openCityPicker() async {
-    final searchController = TextEditingController();
-    var suggestions = WeatherService.vietnamCities;
-    var searching = false;
-
-    final chosen = await showModalBottomSheet<CityPreset>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            return Padding(
-              padding: EdgeInsets.only(
-                left: 16,
-                right: 16,
-                top: 16,
-                bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
-              ),
-              child: SizedBox(
-                height: MediaQuery.of(ctx).size.height * 0.72,
-                child: Column(
-                  children: [
-                    Text(
-                      'Chọn Tỉnh / Thành phố',
-                      style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: searchController,
-                      decoration: InputDecoration(
-                        hintText: 'Nhập tên thành phố / quận / huyện...',
-                        prefixIcon: const Icon(Icons.search),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        suffixIcon: searching
-                            ? const Padding(
-                                padding: EdgeInsets.all(12),
-                                child: SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
-                                ),
-                              )
-                            : IconButton(
-                                icon: const Icon(Icons.send),
-                                onPressed: () async {
-                                  setModalState(() => searching = true);
-                                  final res = await widget.weatherService
-                                      .searchCity(searchController.text);
-                                  if (ctx.mounted) {
-                                    setModalState(() {
-                                      suggestions = res;
-                                      searching = false;
-                                    });
-                                  }
-                                },
-                              ),
-                      ),
-                      onSubmitted: (q) async {
-                        setModalState(() => searching = true);
-                        final res = await widget.weatherService.searchCity(q);
-                        if (ctx.mounted) {
-                          setModalState(() {
-                            suggestions = res;
-                            searching = false;
-                          });
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    Expanded(
-                      child: ListView.separated(
-                        itemCount: suggestions.length,
-                        separatorBuilder: (_, _) => const Divider(height: 1),
-                        itemBuilder: (_, idx) {
-                          final city = suggestions[idx];
-                          return ListTile(
-                            leading: const Icon(Icons.location_on_outlined),
-                            title: Text(city.name),
-                            subtitle: Text(
-                              '${city.lat.toStringAsFixed(2)}, ${city.lon.toStringAsFixed(2)}',
-                            ),
-                            onTap: () => Navigator.of(ctx).pop(city),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-
-    if (chosen != null) {
-      await widget.onSelectCity(chosen);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final w = widget.weather;
+    final w = weather;
     final cs = Theme.of(context).colorScheme;
 
     return RefreshIndicator(
-      onRefresh: widget.onRefresh,
+      onRefresh: onRefresh,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
@@ -161,14 +40,14 @@ class _WeatherTabState extends State<WeatherTab> {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          w?.locationName ?? widget.currentCity.name,
+                          w?.locationName ?? 'Đang xác định vị trí...',
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
-                      if (widget.isLoading)
+                      if (isLoading)
                         const SizedBox(
                           width: 20,
                           height: 20,
@@ -176,7 +55,7 @@ class _WeatherTabState extends State<WeatherTab> {
                         )
                       else
                         IconButton(
-                          onPressed: widget.onRefresh,
+                          onPressed: onRefresh,
                           icon: const Icon(Icons.refresh),
                           tooltip: 'Cập nhật thời tiết',
                         ),
@@ -239,36 +118,6 @@ class _WeatherTabState extends State<WeatherTab> {
                   ],
                 ],
               ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Card(
-            elevation: 0,
-            color: cs.surfaceContainerLow,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-            child: Column(
-              children: [
-                SwitchListTile(
-                  title: const Text('Tự động lấy vị trí'),
-                  subtitle: const Text(
-                    'Tự xác định vị trí theo GPS/mạng, không cần chọn thủ công',
-                  ),
-                  value: widget.useGps,
-                  onChanged: (v) => widget.onToggleGps(v),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.edit_location_alt_outlined),
-                  title: const Text('Chọn khu vực khác (thủ công)'),
-                  subtitle: Text(
-                    widget.useGps
-                        ? 'Đang tự động: ${w?.locationName ?? widget.currentCity.name}'
-                        : widget.currentCity.name,
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: _openCityPicker,
-                ),
-              ],
             ),
           ),
           if (w != null && w.hourly.isNotEmpty) ...[

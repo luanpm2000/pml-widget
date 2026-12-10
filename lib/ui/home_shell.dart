@@ -25,8 +25,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _tabIndex = 0;
   WidgetConfig _config = const WidgetConfig();
   WeatherData? _weather;
-  CityPreset _city = WeatherService.vietnamCities.first;
-  bool _useGps = true;
   bool _loadingWeather = false;
   SystemStats _stats = const SystemStats();
   bool _batteryUnrestricted = false;
@@ -85,8 +83,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
     final loadedCfg = await _bridge.loadConfig();
     final cachedWeather = await _weatherService.loadCachedWeather();
-    final savedCity = await _weatherService.getSavedCity();
-    final useGps = await _weatherService.getUseGps();
     final stats = await _bridge.getSystemStats();
     final batteryOk = await _bridge.isIgnoringBatteryOptimizations();
     final notifOk = await _bridge.hasNotificationPermission();
@@ -97,8 +93,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       setState(() {
         _config = loadedCfg;
         _weather = cachedWeather;
-        _city = savedCity;
-        _useGps = useGps;
         _stats = stats;
         _batteryUnrestricted = batteryOk;
         _notificationGranted = notifOk;
@@ -160,27 +154,21 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _refreshWeather({bool openSettingsIfDenied = false}) async {
+  Future<void> _refreshWeather() async {
     if (_loadingWeather) return;
     if (mounted) setState(() => _loadingWeather = true);
 
     try {
-      double lat = _city.lat;
-      double lon = _city.lon;
-      String locName = _city.name;
+      final fallback = _weather;
+      double lat = fallback?.latitude ?? WeatherService.vietnamCities.first.lat;
+      double lon = fallback?.longitude ?? WeatherService.vietnamCities.first.lon;
+      String locName = fallback?.locationName ?? WeatherService.vietnamCities.first.name;
 
-      if (_useGps) {
-        final gps = await _weatherService.tryResolveGpsLocation(
-          openSettings: openSettingsIfDenied,
-        );
-        if (gps != null) {
-          lat = gps.lat;
-          lon = gps.lon;
-          locName = gps.name;
-          if (mounted) {
-            setState(() => _city = CityPreset(locName, lat, lon));
-          }
-        }
+      final gps = await _weatherService.tryResolveGpsLocation();
+      if (gps != null) {
+        lat = gps.lat;
+        lon = gps.lon;
+        locName = gps.name;
       }
 
       final fresh = await _weatherService.fetchWeather(
@@ -295,24 +283,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             ),
             WeatherTab(
               weather: _weather,
-              useGps: _useGps,
               isLoading: _loadingWeather,
-              currentCity: _city,
-              weatherService: _weatherService,
-              onToggleGps: (v) async {
-                await _weatherService.setUseGps(v);
-                setState(() => _useGps = v);
-                await _refreshWeather(openSettingsIfDenied: v);
-              },
-              onSelectCity: (city) async {
-                await _weatherService.saveCity(city);
-                await _weatherService.setUseGps(false);
-                setState(() {
-                  _city = city;
-                  _useGps = false;
-                });
-                await _refreshWeather();
-              },
               onRefresh: _refreshWeather,
             ),
             VietCalendarTab(notesService: _notesService),
