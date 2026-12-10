@@ -121,8 +121,12 @@ class MainActivity : Activity() {
         calendarTab = CalendarTabView(this)
         systemTab = SystemTabView(
             context = this,
-            onRealtimeChanged = { enabled ->
-                prefs().edit().putBoolean("cfg_realtimeService", enabled).apply()
+            onIntervalChanged = { mode ->
+                prefs().edit()
+                    .putString("cfg_updateInterval", mode)
+                    .putBoolean("cfg_realtimeService", mode == "realtime")
+                    .apply()
+                WidgetRefreshJobService.schedule(this, forceReschedule = true)
                 WidgetRealtimeService.syncServiceState(this)
             },
             onBatteryClick = { requestBatteryOptimization() },
@@ -214,11 +218,12 @@ class MainActivity : Activity() {
 
     private fun ensureDefaultPrefs() {
         val p = prefs()
-        if (!p.getBoolean("migrated_native_v19", false)) {
+        if (!p.getBoolean("migrated_native_v21", false)) {
             p.edit().apply {
-                putBoolean("migrated_native_v19", true)
-                if (!p.contains("cfg_realtimeService")) {
-                    putBoolean("cfg_realtimeService", true)
+                putBoolean("migrated_native_v21", true)
+                if (!p.contains("cfg_updateInterval")) {
+                    putString("cfg_updateInterval", "30m")
+                    putBoolean("cfg_realtimeService", false)
                 }
                 if (!p.contains("cfg_layoutStyle")) {
                     putString("cfg_layoutStyle", "systemStats")

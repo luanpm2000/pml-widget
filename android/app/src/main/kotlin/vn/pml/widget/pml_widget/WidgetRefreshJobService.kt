@@ -12,18 +12,37 @@ class WidgetRefreshJobService : JobService() {
 
     companion object {
         private const val JOB_ID = 7301
+        private const val PREF_SCHEDULED_MODE = "job_scheduled_interval"
 
-        fun schedule(context: Context) {
+        fun currentMode(context: Context): String {
+            val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
+            return prefs.getString("cfg_updateInterval", "30m") ?: "30m"
+        }
+
+        fun schedule(context: Context, forceReschedule: Boolean = false) {
+            val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
+            val mode = currentMode(context)
             val scheduler = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
-            if (scheduler.getPendingJob(JOB_ID) != null) return
+            val prevScheduled = prefs.getString(PREF_SCHEDULED_MODE, null)
+            if (!forceReschedule && scheduler.getPendingJob(JOB_ID) != null && prevScheduled == mode) {
+                return
+            }
 
+            if (mode == "realtime") {
+                scheduler.cancel(JOB_ID)
+                prefs.edit().putString(PREF_SCHEDULED_MODE, "realtime").apply()
+                return
+            }
+
+            val periodMs = if (mode == "60m") 60 * 60 * 1000L else 30 * 60 * 1000L
             val component = ComponentName(context, WidgetRefreshJobService::class.java)
             val info = JobInfo.Builder(JOB_ID, component)
-                .setPeriodic(30 * 60 * 1000L) // 30 phút nhẹ nhàng, tối ưu Doze
+                .setPeriodic(periodMs)
                 .setRequiresBatteryNotLow(true)
                 .setPersisted(true)
                 .build()
             scheduler.schedule(info)
+            prefs.edit().putString(PREF_SCHEDULED_MODE, mode).apply()
         }
 
         fun cancel(context: Context) {

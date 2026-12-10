@@ -5,16 +5,14 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.TextView
 import java.util.Locale
 
 class SystemTabView(
     context: Context,
-    private val onRealtimeChanged: (Boolean) -> Unit,
+    private val onIntervalChanged: (String) -> Unit,
     private val onBatteryClick: () -> Unit,
     private val onNotifClick: () -> Unit
 ) : ScrollView(context) {
@@ -33,7 +31,8 @@ class SystemTabView(
     private lateinit var tvRamSub: TextView
     private lateinit var tvStoVal: TextView
     private lateinit var tvStoSub: TextView
-    private lateinit var swRealtime: Switch
+    private lateinit var tvIntervalDesc: TextView
+    private val intervalBtns = mutableMapOf<String, TextView>()
     private lateinit var tvBatIcon: TextView
     private lateinit var tvBatSub: TextView
     private lateinit var btnBat: TextView
@@ -95,36 +94,49 @@ class SystemTabView(
 
         val settingsCard = UiHelper.cardContainer(context, pal, 6f)
 
-        // Realtime service toggle
-        val rtRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(UiHelper.dp(context, 10f), UiHelper.dp(context, 10f), UiHelper.dp(context, 10f), UiHelper.dp(context, 10f))
-        }
-        val rtText = LinearLayout(context).apply {
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = UiHelper.dp(context, 10f)
-            }
+        // Widget update interval selector
+        val rtCol = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            addView(TextView(context).apply {
-                text = "Cập nhật liên tục"
-                setTextColor(pal.textPrimary)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-                setTypeface(typeface, Typeface.BOLD)
-            })
-            addView(TextView(context).apply {
-                text = "Cập nhật Pin, Nhiệt độ, RAM khi sáng màn hình (tắt để tiết kiệm pin tối đa)."
-                setTextColor(pal.textSecondary)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            })
+            setPadding(UiHelper.dp(context, 10f), UiHelper.dp(context, 10f), UiHelper.dp(context, 10f), UiHelper.dp(context, 12f))
         }
-        swRealtime = Switch(context).apply {
-            isChecked = prefs.getBoolean("cfg_realtimeService", true)
-            setOnCheckedChangeListener { _, checked -> onRealtimeChanged(checked) }
+        rtCol.addView(TextView(context).apply {
+            text = "Chu kỳ cập nhật Widget"
+            setTextColor(pal.textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTypeface(typeface, Typeface.BOLD)
+        })
+        tvIntervalDesc = TextView(context).apply {
+            setTextColor(pal.textSecondary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setPadding(0, UiHelper.dp(context, 3f), 0, UiHelper.dp(context, 10f))
         }
-        rtRow.addView(rtText)
-        rtRow.addView(swRealtime)
-        settingsCard.addView(rtRow)
+        rtCol.addView(tvIntervalDesc)
+
+        val segWrap = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            val pad = UiHelper.dp(context, 3f)
+            setPadding(pad, pad, pad, pad)
+            background = UiHelper.roundedBox(pal.selectedBg, UiHelper.dp(context, 12f), pal.cardBorder, 1)
+        }
+        intervalBtns.clear()
+        val modes = listOf("30m" to "30 phút", "60m" to "1 tiếng", "realtime" to "Liên tục")
+        for ((key, label) in modes) {
+            val btn = TextView(context).apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                gravity = Gravity.CENTER
+                text = label
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setPadding(0, UiHelper.dp(context, 8f), 0, UiHelper.dp(context, 8f))
+                setOnClickListener {
+                    applyIntervalVisuals(key, pal)
+                    onIntervalChanged(key)
+                }
+            }
+            intervalBtns[key] = btn
+            segWrap.addView(btn)
+        }
+        rtCol.addView(segWrap)
+        settingsCard.addView(rtCol)
         settingsCard.addView(UiHelper.hairlineDivider(context, pal))
 
         // Battery optimization row
@@ -152,8 +164,8 @@ class SystemTabView(
 
     fun updateMetrics(isBatteryUnrestricted: Boolean, isNotificationGranted: Boolean) {
         val s = SystemStatsHelper.readStats(context)
-        val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
-        swRealtime.isChecked = prefs.getBoolean("cfg_realtimeService", true)
+        val pal = UiHelper.palette(context)
+        applyIntervalVisuals(WidgetRefreshJobService.currentMode(context), pal)
 
         tvPinVal.text = "${s.batteryLevel}%"
         tvPinSub.text = when {
@@ -191,6 +203,20 @@ class SystemTabView(
             "Chạm Cấp quyền để bật nhắc lịch & dịch vụ nền."
         }
         btnNotif.text = if (isNotificationGranted) "Kiểm tra" else "Cấp quyền"
+    }
+
+    private fun applyIntervalVisuals(mode: String, pal: AppPalette) {
+        for ((key, btn) in intervalBtns) {
+            val active = key == mode
+            btn.setTextColor(if (active) Color.WHITE else pal.textSecondary)
+            btn.setTypeface(null, if (active) Typeface.BOLD else Typeface.NORMAL)
+            btn.background = if (active) UiHelper.roundedBox(pal.accent, UiHelper.dp(context, 9f)) else null
+        }
+        tvIntervalDesc.text = when (mode) {
+            "60m" -> "Siêu tiết kiệm pin: tắt chạy ngầm, cập nhật Pin/Nhiệt/RAM/Thời tiết mỗi 1 tiếng. Đồng hồ vẫn tự nhảy."
+            "realtime" -> "Chạy nền khi sáng màn hình để nhảy số mỗi 15 giây (hoặc 1 giây nếu bật Hiện giây); tốn pin hơn."
+            else -> "Khuyên dùng: tắt chạy ngầm, cập nhật thông số & thời tiết mỗi 30 phút. Đồng hồ vẫn tự nhảy chuẩn."
+        }
     }
 
     private fun metricCard(

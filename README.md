@@ -4,7 +4,7 @@
 
 ## Tải file APK trực tiếp cho Android
 * **Bản chuẩn cho mọi máy Android 8.0+ (32-bit & 64-bit):**  
-  👉 **[Tải PML Widget v1.0.20 APK (472 KB)](https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.20.apk)**
+  👉 **[Tải PML Widget v1.0.21 APK (472 KB)](https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.21.apk)**
 
 ## Tính năng & Tối ưu
 - **8 kiểu bố cục Widget**: Thông số hệ thống, Bento Đa khối, Viên thuốc Pill, Tối giản Zen, Cổ điển, Đơn giản, Kết hợp, Đồng hồ lật HTC.
