@@ -13,6 +13,7 @@ class BootReceiver : BroadcastReceiver() {
             val savedNotes = prefs.getString("saved_notes_json", "[]") ?: "[]"
             ReminderReceiver.syncRemindersFromJson(context, savedNotes)
             PmlAppWidgetProvider.updateAllWidgets(context)
+            PmlMiniWidgetProvider.updateAllMiniWidgets(context)
             PmlAppWidgetProvider.scheduleMidnightRefresh(context)
             WidgetRefreshJobService.schedule(context)
             WidgetRealtimeService.syncServiceState(context)

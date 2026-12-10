@@ -36,6 +36,13 @@ data class DayDetailInfo(
     val isAuspiciousDay: Boolean get() = dayQuality == "Ngày Hoàng Đạo"
 }
 
+data class UpcomingEvent(
+    val title: String,
+    val dateBadge: String,
+    val isLunar: Boolean,
+    val daysLeft: Int
+)
+
 object LunarCalendarHelper {
     private const val VN_TZ = 7
 
@@ -323,5 +330,101 @@ object LunarCalendarHelper {
             taiThanDirection = tai,
             holidayName = getHolidayName(cal, lunar)
         )
+    }
+
+    fun getGreetingAndQuote(cal: Calendar): Pair<String, String> {
+        val h = cal.get(Calendar.HOUR_OF_DAY)
+        val greeting = when {
+            h < 11 -> "Chào buổi sáng"
+            h < 14 -> "Buổi trưa vui vẻ"
+            h < 18 -> "Chào buổi chiều"
+            else -> "Chúc buổi tối an lành"
+        }
+        val quotes = arrayOf(
+            "Gốc của học vấn thì đắng, nhưng quả thì ngọt.",
+            "Có công mài sắt, có ngày nên kim.",
+            "Một ngày bình an là một ngày hạnh phúc.",
+            "Đi một ngày đàng, học một sàng khôn.",
+            "Tâm an vạn sự an, lòng tĩnh vạn điều thông.",
+            "Hành trình vạn dặm bắt đầu từ một bước chân.",
+            "Biết đủ là giàu, biết dừng là khôn."
+        )
+        val idx = cal.get(Calendar.DAY_OF_YEAR) % quotes.size
+        return greeting to quotes[idx]
+    }
+
+    fun getUpcomingEvents(baseCal: Calendar, notesJson: String, maxCount: Int = 4): List<UpcomingEvent> {
+        val out = mutableListOf<UpcomingEvent>()
+        val seenKeys = HashSet<String>()
+
+        // 1. User notes first
+        try {
+            val arr = org.json.JSONArray(notesJson)
+            val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+            val baseDay = (baseCal.clone() as Calendar).apply {
+                set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            }
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val title = obj.optString("title", "").trim()
+                val dateKey = obj.optString("dateKey", "")
+                if (title.isEmpty() || dateKey.isEmpty()) continue
+                val d = sdf.parse(dateKey) ?: continue
+                val target = Calendar.getInstance().apply {
+                    time = d
+                    set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                }
+                val diff = ((target.timeInMillis - baseDay.timeInMillis) / 86_400_000L).toInt()
+                if (diff >= 0) {
+                    val badge = "${target.get(Calendar.DAY_OF_MONTH)}/${target.get(Calendar.MONTH) + 1}"
+                    out.add(UpcomingEvent(title, badge, false, diff))
+                    seenKeys.add("note:$title:$badge")
+                }
+            }
+        } catch (_: Exception) {
+        }
+
+        // 2. Scan upcoming solar & major lunar holidays in next 180 days
+        val check = (baseCal.clone() as Calendar).apply {
+            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }
+        val majorLunar = mapOf(
+            "1/1" to "Tết Nguyên Đán",
+            "15/1" to "Rằm tháng Giêng",
+            "10/3" to "Giỗ Tổ Hùng Vương",
+            "15/4" to "Lễ Phật Đản",
+            "5/5" to "Tết Đoan Ngọ",
+            "15/7" to "Lễ Vu Lan",
+            "15/8" to "Tết Trung Thu",
+            "23/12" to "Ông Công Ông Táo"
+        )
+        for (offset in 0..180) {
+            if (out.size >= maxCount + 6) break
+            val dd = check.get(Calendar.DAY_OF_MONTH)
+            val mm = check.get(Calendar.MONTH) + 1
+            val sName = solarHolidays["$dd/$mm"]
+            if (sName != null) {
+                val badge = "$dd/$mm"
+                if (seenKeys.add("s:$badge")) {
+                    out.add(UpcomingEvent(sName, badge, false, offset))
+                }
+            }
+            val lunar = solarToLunar(dd, mm, check.get(Calendar.YEAR))
+            if (!lunar.isLeap) {
+                val lName = majorLunar["${lunar.day}/${lunar.month}"]
+                if (lName != null) {
+                    val badge = "${lunar.day}/${lunar.month}"
+                    if (seenKeys.add("l:$badge")) {
+                        out.add(UpcomingEvent(lName, badge, true, offset))
+                    }
+                }
+            }
+            check.add(Calendar.DAY_OF_MONTH, 1)
+        }
+
+        return out.sortedBy { it.daysLeft }.take(maxCount)
     }
 }

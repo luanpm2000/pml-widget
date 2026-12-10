@@ -159,6 +159,29 @@ class SystemTabView(
         settingsCard.addView(notifRefs.row)
 
         content.addView(settingsCard)
+
+        // Version & App Info card
+        content.addView(UiHelper.sectionTitle(context, "Phiên bản & Thông tin", pal))
+        val infoCard = UiHelper.cardContainer(context, pal, 14f)
+        val verName = try {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0"
+        } catch (_: Exception) {
+            "1.0"
+        }
+        infoCard.addView(TextView(context).apply {
+            text = "PML Widget v$verName"
+            setTextColor(pal.textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f)
+            setTypeface(typeface, Typeface.BOLD)
+        })
+        infoCard.addView(TextView(context).apply {
+            text = "17 kiểu Widget + Icon Lịch 1x1 · Lịch Âm UTC+7 · Không quảng cáo · Siêu nhẹ & Tiết kiệm pin"
+            setTextColor(pal.textSecondary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            setPadding(0, UiHelper.dp(context, 4f), 0, 0)
+        })
+        content.addView(infoCard)
+
         updateMetrics(false, false)
     }
 

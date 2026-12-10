@@ -86,6 +86,7 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
             val weatherCode = SystemStatsHelper.readIntSafe(prefs.all["weather_code"], 2)
             val weatherHourlyJson = prefs.getString("weather_hourly_json", "[]") ?: "[]"
             val weatherDailyJson = prefs.getString("weather_daily_json", "[]") ?: "[]"
+            val notesJson = prefs.getString("saved_notes_json", "[]") ?: "[]"
 
             val layoutRes = when (layoutStyle) {
                 "classic" -> R.layout.widget_layout_classic
@@ -101,6 +102,9 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                 "analogBento" -> R.layout.widget_layout_analog_bento
                 "analogMinimal" -> R.layout.widget_layout_analog_minimal
                 "lunarCalendar" -> R.layout.widget_layout_lunar
+                "monthGrid" -> R.layout.widget_layout_month
+                "vnDashboard" -> R.layout.widget_layout_vndash
+                "countdownCard" -> R.layout.widget_layout_countdown
                 else -> R.layout.widget_layout_system
             }
 
@@ -731,6 +735,163 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                     )
                 }
 
+                "monthGrid" -> {
+                    val weekOfYear = now.get(Calendar.WEEK_OF_YEAR)
+                    val yearNum = now.get(Calendar.YEAR)
+                    views.setTextViewText(R.id.tv_date, weekdayStr)
+                    views.setTextColor(R.id.tv_date, textColor)
+                    views.setTextViewText(R.id.tv_cal_day, "$dayNum")
+                    views.setTextColor(R.id.tv_cal_day, textColor)
+                    views.setTextViewText(R.id.tv_cal_week, "Tuần $weekOfYear · $monthNum/$yearNum")
+                    views.setTextColor(R.id.tv_cal_week, subTextColor)
+
+                    val lunarLabel = if (lunar.day <= 10) "Mùng ${lunar.day} tháng ${lunar.month}" else "${lunar.day} tháng ${lunar.month}"
+                    views.setTextViewText(R.id.tv_lunar, lunarLabel)
+                    val mCanChi = LunarCalendarHelper.getMonthCanChi(lunar.month, lunar.year)
+                    views.setTextViewText(R.id.tv_lunar_canchi, "Ngày $dayCanChi\nTháng $mCanChi")
+                    views.setTextColor(R.id.tv_lunar_canchi, subTextColor)
+
+                    val quality = LunarCalendarHelper.getDayQuality(lunar.month, lunar.julianDay)
+                    val goodHours = LunarCalendarHelper.getAuspiciousHours(lunar.julianDay)
+                        .take(3)
+                        .joinToString(", ") { it.substringBefore(" ") }
+                    views.setTextViewText(R.id.tv_day_quality, "● $quality")
+                    views.setTextColor(R.id.tv_day_quality, accentColor)
+                    views.setTextViewText(R.id.tv_hoang_dao, "Giờ tốt: $goodHours")
+                    views.setTextColor(R.id.tv_hoang_dao, subTextColor)
+
+                    views.setInt(R.id.area_calendar_grid, "setBackgroundResource", cardBgRes)
+                    views.setTextViewText(R.id.tv_cal_month, "Tháng $monthNum · $yearNum")
+                    views.setTextColor(R.id.tv_cal_month, textColor)
+
+                    val cellIds = intArrayOf(
+                        R.id.mc_0, R.id.mc_1, R.id.mc_2, R.id.mc_3, R.id.mc_4, R.id.mc_5, R.id.mc_6,
+                        R.id.mc_7, R.id.mc_8, R.id.mc_9, R.id.mc_10, R.id.mc_11, R.id.mc_12, R.id.mc_13,
+                        R.id.mc_14, R.id.mc_15, R.id.mc_16, R.id.mc_17, R.id.mc_18, R.id.mc_19, R.id.mc_20,
+                        R.id.mc_21, R.id.mc_22, R.id.mc_23, R.id.mc_24, R.id.mc_25, R.id.mc_26, R.id.mc_27,
+                        R.id.mc_28, R.id.mc_29, R.id.mc_30, R.id.mc_31, R.id.mc_32, R.id.mc_33, R.id.mc_34,
+                        R.id.mc_35, R.id.mc_36, R.id.mc_37, R.id.mc_38, R.id.mc_39, R.id.mc_40, R.id.mc_41
+                    )
+                    val mStart = (now.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1) }
+                    val dowFirst = mStart.get(Calendar.DAY_OF_WEEK)
+                    val offsetBack = if (dowFirst == Calendar.SUNDAY) 6 else (dowFirst - Calendar.MONDAY)
+                    mStart.add(Calendar.DAY_OF_MONTH, -offsetBack)
+                    val dimColor = Color.argb(105, Color.red(textColor), Color.green(textColor), Color.blue(textColor))
+                    val sunColor = Color.parseColor("#EF4444")
+
+                    for (i in cellIds.indices) {
+                        val c = (mStart.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, i) }
+                        val inCurMonth = c.get(Calendar.MONTH) + 1 == monthNum
+                        val isToday = inCurMonth && c.get(Calendar.DAY_OF_MONTH) == dayNum
+                        val dS = c.get(Calendar.DAY_OF_MONTH)
+                        val lD = LunarCalendarHelper.solarToLunar(c)
+                        val lStr = if (lD.day == 1) "1/${lD.month}" else "${lD.day}"
+                        views.setTextViewText(cellIds[i], "$dS\n$lStr")
+                        if (isToday) {
+                            views.setInt(cellIds[i], "setBackgroundResource", R.drawable.bg_today_circle)
+                            views.setTextColor(cellIds[i], Color.WHITE)
+                        } else {
+                            views.setInt(cellIds[i], "setBackgroundResource", 0)
+                            val col = when {
+                                !inCurMonth -> dimColor
+                                i % 7 == 6 -> sunColor
+                                else -> textColor
+                            }
+                            views.setTextColor(cellIds[i], col)
+                        }
+                    }
+                }
+
+                "vnDashboard" -> {
+                    val (greeting, quote) = LunarCalendarHelper.getGreetingAndQuote(now)
+                    views.setTextViewText(R.id.tv_greeting, greeting)
+                    views.setTextColor(R.id.tv_greeting, textColor)
+                    views.setTextViewText(R.id.tv_quote, "“$quote”")
+                    views.setTextColor(R.id.tv_quote, subTextColor)
+
+                    views.setCharSequence(R.id.tv_clock, "setFormat24Hour", clockPattern)
+                    views.setCharSequence(R.id.tv_clock, "setFormat12Hour", clockPattern)
+                    views.setTextViewTextSize(R.id.tv_clock, TypedValue.COMPLEX_UNIT_SP, 28f * finalClockScale)
+                    views.setTextColor(R.id.tv_clock, textColor)
+
+                    val weekOfYear = now.get(Calendar.WEEK_OF_YEAR)
+                    views.setTextViewText(R.id.tv_cal_day, "$dayNum")
+                    views.setTextViewText(R.id.tv_date, "$weekdayStr · W$weekOfYear · T$monthNum/${now.get(Calendar.YEAR)}")
+                    views.setTextColor(R.id.tv_date, textColor)
+
+                    val quality = LunarCalendarHelper.getDayQuality(lunar.month, lunar.julianDay)
+                    views.setTextViewText(R.id.tv_lunar, "ÂL ${lunar.shortLabel()} · $dayCanChi · ${quality.removePrefix("Ngày ")}")
+                    views.setTextColor(R.id.tv_lunar, accentColor)
+
+                    val goodHours = LunarCalendarHelper.getAuspiciousHours(lunar.julianDay)
+                        .take(3).joinToString(", ") { it.substringBefore(" ") }
+                    views.setTextViewText(R.id.tv_lunar_extra, "● Giờ tốt: $goodHours · Pin ${stats.batteryLevel}%")
+                    views.setTextColor(R.id.tv_lunar_extra, subTextColor)
+
+                    views.setInt(R.id.area_weather, "setBackgroundResource", cardBgRes)
+                    views.setViewVisibility(R.id.area_weather, if (showWeather) View.VISIBLE else View.GONE)
+                    views.setImageViewBitmap(R.id.iv_weather_icon, weatherIconBmp)
+                    views.setTextViewText(R.id.tv_weather_temp, weatherTemp)
+                    views.setTextColor(R.id.tv_weather_temp, textColor)
+                    views.setTextViewText(R.id.tv_weather_desc, weatherCond)
+                    views.setTextColor(R.id.tv_weather_desc, textColor)
+                    views.setTextViewText(R.id.tv_location, "$weatherLoc · Ẩm $weatherHumidity%")
+                    views.setTextColor(R.id.tv_location, subTextColor)
+
+                    val slotIds = intArrayOf(R.id.tv_slot_0, R.id.tv_slot_1, R.id.tv_slot_2)
+                    try {
+                        val hArr = JSONArray(weatherHourlyJson)
+                        for (i in slotIds.indices) {
+                            val idx = (i + 1) * 3 - 1
+                            if (idx < hArr.length()) {
+                                val obj = hArr.getJSONObject(idx)
+                                views.setTextViewText(slotIds[i], "${obj.optString("label")}\n${obj.optInt("temp")}°")
+                            }
+                            views.setTextColor(slotIds[i], subTextColor)
+                        }
+                    } catch (_: Exception) {
+                    }
+                }
+
+                "countdownCard" -> {
+                    val events = LunarCalendarHelper.getUpcomingEvents(now, notesJson, maxCount = 4)
+                    views.setInt(R.id.area_clock, "setBackgroundResource", cardBgRes)
+                    if (events.isNotEmpty()) {
+                        val first = events[0]
+                        views.setTextViewText(R.id.tv_cd_days, "${first.daysLeft}")
+                        views.setTextColor(R.id.tv_cd_days, textColor)
+                        views.setTextViewText(R.id.tv_cd_title, first.title)
+                        views.setTextColor(R.id.tv_cd_title, textColor)
+                        val tag = if (first.isLunar) "ÂL" else "DL"
+                        val noteSub = if (first.daysLeft == 0) "Hôm nay!" else "$tag ${first.dateBadge}"
+                        views.setTextViewText(R.id.tv_cd_date, noteSub)
+                        views.setTextColor(R.id.tv_cd_date, accentColor)
+                    }
+
+                    views.setCharSequence(R.id.tv_clock, "setFormat24Hour", clockPattern)
+                    views.setCharSequence(R.id.tv_clock, "setFormat12Hour", clockPattern)
+                    views.setTextColor(R.id.tv_clock, textColor)
+                    views.setTextViewText(R.id.tv_battery, "● ${stats.batteryLevel}% · $weatherTemp")
+
+                    val rowIds = intArrayOf(R.id.cd_row_0, R.id.cd_row_1, R.id.cd_row_2)
+                    val titleIds = intArrayOf(R.id.cd_title_0, R.id.cd_title_1, R.id.cd_title_2)
+                    val daysIds = intArrayOf(R.id.cd_days_0, R.id.cd_days_1, R.id.cd_days_2)
+                    for (i in rowIds.indices) {
+                        views.setInt(rowIds[i], "setBackgroundResource", cardBgRes)
+                        if (i + 1 < events.size) {
+                            val ev = events[i + 1]
+                            val tag = if (ev.isLunar) "ÂL" else "DL"
+                            views.setViewVisibility(rowIds[i], View.VISIBLE)
+                            views.setTextViewText(titleIds[i], "${ev.title}\n$tag ${ev.dateBadge}")
+                            views.setTextColor(titleIds[i], textColor)
+                            views.setTextViewText(daysIds[i], "${ev.daysLeft} ngày")
+                            views.setTextColor(daysIds[i], accentColor)
+                        } else {
+                            views.setViewVisibility(rowIds[i], View.INVISIBLE)
+                        }
+                    }
+                }
+
                 else -> {
                     // Kiểu mới: Thông số hệ thống — TextClock + XML Card + ProgressBar thật (không bao giờ méo)
                     views.setCharSequence(R.id.tv_clock, "setFormat24Hour", clockPattern)
@@ -908,6 +1069,18 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
                         views.setOnClickPendingIntent(R.id.area_clock, tabIntent("calendar"))
                         views.setOnClickPendingIntent(R.id.area_weather, tabIntent("weather"))
                         views.setOnClickPendingIntent(R.id.area_system, tabIntent("system"))
+                    }
+                    "monthGrid" -> {
+                        views.setOnClickPendingIntent(R.id.area_clock, tabIntent("calendar"))
+                        views.setOnClickPendingIntent(R.id.area_calendar_grid, tabIntent("calendar"))
+                    }
+                    "vnDashboard" -> {
+                        views.setOnClickPendingIntent(R.id.area_clock, tabIntent("calendar"))
+                        views.setOnClickPendingIntent(R.id.area_weather, tabIntent("weather"))
+                    }
+                    "countdownCard" -> {
+                        views.setOnClickPendingIntent(R.id.area_clock, tabIntent("calendar"))
+                        views.setOnClickPendingIntent(R.id.area_countdown_list, tabIntent("calendar"))
                     }
                 }
             }
@@ -1101,6 +1274,7 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
             Intent.ACTION_TIMEZONE_CHANGED,
             AppWidgetManager.ACTION_APPWIDGET_UPDATE -> {
                 updateAllWidgets(context)
+                PmlMiniWidgetProvider.updateAllMiniWidgets(context)
                 scheduleMidnightRefresh(context)
             }
             ACTION_REFRESH_WIDGET -> {

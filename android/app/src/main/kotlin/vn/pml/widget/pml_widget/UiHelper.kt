@@ -48,32 +48,32 @@ object UiHelper {
         return if (isDark) {
             AppPalette(
                 isDark = true,
-                bgTop = Color.parseColor("#071124"),
-                bgMid = Color.parseColor("#0F1D3A"),
-                bgBot = Color.parseColor("#132244"),
-                cardBg = Color.parseColor("#CC111C33"),
-                cardBorder = Color.parseColor("#2AFFFFFF"),
-                selectedBg = Color.parseColor("#330EA5E9"),
+                bgTop = Color.parseColor("#090E1A"),
+                bgMid = Color.parseColor("#0F172A"),
+                bgBot = Color.parseColor("#131E36"),
+                cardBg = Color.parseColor("#E6162035"),
+                cardBorder = Color.parseColor("#2A3B5C"),
+                selectedBg = Color.parseColor("#3338BDF8"),
                 selectedBorder = Color.parseColor("#38BDF8"),
                 textPrimary = Color.parseColor("#F8FAFC"),
                 textSecondary = Color.parseColor("#94A3B8"),
                 accent = Color.parseColor("#38BDF8"),
-                navBg = Color.parseColor("#EB0B162C")
+                navBg = Color.parseColor("#F20C1324")
             )
         } else {
             AppPalette(
                 isDark = false,
-                bgTop = Color.parseColor("#E6F4FF"),
-                bgMid = Color.parseColor("#EEF2FF"),
-                bgBot = Color.parseColor("#E8FDFA"),
-                cardBg = Color.parseColor("#DDF8FAFC"),
-                cardBorder = Color.parseColor("#200F172A"),
+                bgTop = Color.parseColor("#EEF6FF"),
+                bgMid = Color.parseColor("#F5F7FF"),
+                bgBot = Color.parseColor("#ECFEFF"),
+                cardBg = Color.parseColor("#EBFFFFFF"),
+                cardBorder = Color.parseColor("#1E0F172A"),
                 selectedBg = Color.parseColor("#220EA5E9"),
                 selectedBorder = Color.parseColor("#0284C7"),
                 textPrimary = Color.parseColor("#0F172A"),
                 textSecondary = Color.parseColor("#475569"),
                 accent = Color.parseColor("#0284C7"),
-                navBg = Color.parseColor("#EBFFFFFF")
+                navBg = Color.parseColor("#F2FFFFFF")
             )
         }
     }

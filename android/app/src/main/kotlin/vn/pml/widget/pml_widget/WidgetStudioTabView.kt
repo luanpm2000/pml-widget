@@ -27,6 +27,9 @@ class WidgetStudioTabView(
 
     private val styles = listOf(
         StyleSpec("systemStats", "Thông số máy", "Đồng hồ, pin, nhiệt, RAM, ổ cứng & lịch"),
+        StyleSpec("vnDashboard", "Lịch Tổng hợp", "Tờ lịch đỏ, bản đồ VN & thời tiết 3 buổi"),
+        StyleSpec("monthGrid", "Lịch Tháng", "Lịch tháng 7x6 Âm Dương & Giờ Hoàng Đạo"),
+        StyleSpec("countdownCard", "Đếm ngược", "Đếm ngược ngày lễ VN & ghi chú cá nhân"),
         StyleSpec("hourlyPro", "Theo giờ Pro", "Dự báo 5 giờ tới, đồng hồ & âm lịch"),
         StyleSpec("lunarCalendar", "Lịch Vạn Niên", "Tờ lịch nổi, Can Chi & Giờ Hoàng Đạo"),
         StyleSpec("analogDash", "Đồng hồ Kim", "Mặt đồng hồ kim tối giản & thời tiết"),

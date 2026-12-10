@@ -57,6 +57,7 @@ class CalendarTabView(context: Context) : ScrollView(context) {
 
     private fun saveNotes(arr: JSONArray) {
         ReminderReceiver.syncRemindersFromJson(context, arr.toString())
+        PmlAppWidgetProvider.updateAllWidgets(context)
     }
 
     fun refreshUi() {
@@ -344,6 +345,61 @@ class CalendarTabView(context: Context) : ScrollView(context) {
                 notesCard.addView(row)
             }
             content.addView(notesCard)
+        }
+
+        // Upcoming Events Countdown Card
+        val upcoming = LunarCalendarHelper.getUpcomingEvents(Calendar.getInstance(), notes.toString(), maxCount = 4)
+        if (upcoming.isNotEmpty()) {
+            content.addView(UiHelper.sectionTitle(context, "Đếm ngược sự kiện sắp tới", pal))
+            val cdCard = UiHelper.cardContainer(context, pal, 8f)
+            for ((i, ev) in upcoming.withIndex()) {
+                if (i > 0) cdCard.addView(UiHelper.hairlineDivider(context, pal))
+                val row = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(UiHelper.dp(context, 8f), UiHelper.dp(context, 9f), UiHelper.dp(context, 8f), UiHelper.dp(context, 9f))
+                }
+                val tagBadge = TextView(context).apply {
+                    text = if (ev.isLunar) "ÂL" else "DL"
+                    setTextColor(if (ev.isLunar) Color.parseColor("#B45309") else pal.accent)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                    setTypeface(typeface, Typeface.BOLD)
+                    setPadding(UiHelper.dp(context, 7f), UiHelper.dp(context, 3f), UiHelper.dp(context, 7f), UiHelper.dp(context, 3f))
+                    background = UiHelper.roundedBox(
+                        if (ev.isLunar) Color.parseColor("#26F59E0B") else pal.selectedBg,
+                        UiHelper.dp(context, 7f)
+                    )
+                }
+                val infoCol = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginStart = UiHelper.dp(context, 10f)
+                        marginEnd = UiHelper.dp(context, 8f)
+                    }
+                }
+                infoCol.addView(TextView(context).apply {
+                    text = ev.title
+                    setTextColor(pal.textPrimary)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    setTypeface(typeface, Typeface.BOLD)
+                })
+                infoCol.addView(TextView(context).apply {
+                    text = "${if (ev.isLunar) "Âm lịch" else "Dương lịch"} ${ev.dateBadge}"
+                    setTextColor(pal.textSecondary)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                })
+                val rightDays = TextView(context).apply {
+                    text = if (ev.daysLeft == 0) "Hôm nay" else "${ev.daysLeft} ngày"
+                    setTextColor(if (ev.daysLeft <= 7) Color.parseColor("#EF4444") else pal.accent)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+                    setTypeface(typeface, Typeface.BOLD)
+                }
+                row.addView(tagBadge)
+                row.addView(infoCol)
+                row.addView(rightDays)
+                cdCard.addView(row)
+            }
+            content.addView(cdCard)
         }
     }
 

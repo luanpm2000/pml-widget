@@ -25,8 +25,8 @@ android {
         applicationId = "vn.pml.widget.pml_widget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10026
-        versionName = "1.0.26"
+        versionCode = 10027
+        versionName = "1.0.27"
     }
 
     signingConfigs {

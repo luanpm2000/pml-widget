@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_bg_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY" />
+
+    <!-- Lịch Tổng hợp (Lời chào + Châm ngôn + Tờ lịch đỏ + Bản đồ VN + Thời tiết 3 buổi) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingHorizontal="13dp"
+        android:paddingVertical="10dp">
+
+        <!-- Hàng trên: Lời chào & Châm ngôn | Đồng hồ lớn -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:paddingEnd="8dp">
+
+                <TextView
+                    android:id="@+id/tv_greeting"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/pjs_bold"
+                    android:maxLines="1"
+                    android:text="Chào buổi chiều"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_quote"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/pjs_medium"
+                    android:maxLines="1"
+                    android:text="“Gốc của học vấn thì đắng, nhưng quả thì ngọt.”"
+                    android:textColor="#CCFFFFFF"
+                    android:textSize="9.5sp" />
+            </LinearLayout>
+
+            <TextClock
+                android:id="@+id/tv_clock"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/pjs_bold"
+                android:format12Hour="HH:mm"
+                android:format24Hour="HH:mm"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.03"
+                android:textColor="#FFFFFF"
+                android:textSize="28sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Giữa: Tờ lịch đỏ + Thông tin Âm lịch/Sự kiện | Bản đồ Việt Nam -->
+        <LinearLayout
+            android:id="@+id/area_clock"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginVertical="5dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tv_cal_day"
+                android:layout_width="44dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_cal_badge_red"
+                android:fontFamily="@font/pjs_bold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="10"
+                android:textColor="#FFFFFF"
+                android:textSize="25sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="9dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_date"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/pjs_bold"
+                    android:maxLines="1"
+                    android:text="Thứ Năm · W50 · T12/2026"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_lunar"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/pjs_semibold"
+                    android:maxLines="1"
+                    android:text="ÂL 2/11 · Mậu Ngọ · Hoàng Đạo"
+                    android:textColor="#38BDF8"
+                    android:textSize="10sp" />
+
+                <TextView
+                    android:id="@+id/tv_lunar_extra"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/pjs_medium"
+                    android:maxLines="1"
+                    android:text="● Giờ tốt: Tý, Sửu, Mão · 79% Pin"
+                    android:textColor="#CCFFFFFF"
+                    android:textSize="9.5sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="54dp"
+                android:layout_height="64dp"
+                android:layout_marginStart="4dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_vn_map" />
+        </LinearLayout>
+
+        <!-- Đáy: Thời tiết hiện tại + 3 mốc Chiều / Tối / Đêm -->
+        <LinearLayout
+            android:id="@+id/area_weather"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card_dark"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="6dp">
+
+            <ImageView
+                android:id="@+id/iv_weather_icon"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter" />
+
+            <TextView
+                android:id="@+id/tv_weather_temp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:fontFamily="@font/pjs_bold"
+                android:text="18°"
+                android:textColor="#FFFFFF"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_weather_desc"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/pjs_bold"
+                    android:maxLines="1"
+                    android:text="Nhiều mây"
+                    android:textColor="#FFFFFF"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_location"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/pjs_medium"
+                    android:maxLines="1"
+                    android:text="Hà Nội · Ẩm 74%"
+                    android:textColor="#CCFFFFFF"
+                    android:textSize="9sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_slot_0"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:fontFamily="@font/pjs_medium"
+                android:gravity="center"
+                android:text="Trưa\n19°"
+                android:textColor="#CCFFFFFF"
+                android:textSize="9sp" />
+
+            <TextView
+                android:id="@+id/tv_slot_1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="@font/pjs_medium"
+                android:gravity="center"
+                android:text="Chiều\n20°"
+                android:textColor="#CCFFFFFF"
+                android:textSize="9sp" />
+
+            <TextView
+                android:id="@+id/tv_slot_2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="@font/pjs_medium"
+                android:gravity="center"
+                android:text="Tối\n17°"
+                android:textColor="#CCFFFFFF"
+                android:textSize="9sp" />
+
+            <TextView
+                android:id="@+id/btn_refresh"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:fontFamily="@font/pjs_medium"
+                android:padding="2dp"
+                android:text="↻"
+                android:textColor="#CCFFFFFF"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
