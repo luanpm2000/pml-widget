@@ -804,6 +804,10 @@ class PmlAppWidgetProvider : AppWidgetProvider() {
 
                 "vnDashboard" -> {
                     val (greeting, quote) = LunarCalendarHelper.getGreetingAndQuote(now)
+                    views.setImageViewResource(
+                        R.id.iv_vn_map,
+                        if (isLight) R.drawable.ic_vn_map_light else R.drawable.ic_vn_map
+                    )
                     views.setTextViewText(R.id.tv_greeting, greeting)
                     views.setTextColor(R.id.tv_greeting, textColor)
                     views.setTextViewText(R.id.tv_quote, "“$quote”")

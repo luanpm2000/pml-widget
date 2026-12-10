@@ -136,10 +136,11 @@
             </LinearLayout>
 
             <ImageView
-                android:layout_width="54dp"
-                android:layout_height="64dp"
+                android:id="@+id/iv_vn_map"
+                android:layout_width="68dp"
+                android:layout_height="80dp"
                 android:layout_marginStart="4dp"
-                android:contentDescription="@null"
+                android:contentDescription="Bản đồ Việt Nam"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_vn_map" />
         </LinearLayout>
