@@ -12,7 +12,7 @@ import java.util.Locale
 
 class SystemTabView(
     context: Context,
-    private val onIntervalChanged: (String) -> Unit,
+    private val onWeatherIntervalChanged: (String) -> Unit,
     private val onBatteryClick: () -> Unit,
     private val onNotifClick: () -> Unit
 ) : ScrollView(context) {
@@ -94,13 +94,13 @@ class SystemTabView(
 
         val settingsCard = UiHelper.cardContainer(context, pal, 6f)
 
-        // Widget update interval selector
+        // Weather update interval selector (device metrics remain continuous when screen is on)
         val rtCol = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(UiHelper.dp(context, 10f), UiHelper.dp(context, 10f), UiHelper.dp(context, 10f), UiHelper.dp(context, 12f))
         }
         rtCol.addView(TextView(context).apply {
-            text = "Chu kỳ cập nhật Widget"
+            text = "Chu kỳ cập nhật thời tiết"
             setTextColor(pal.textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             setTypeface(typeface, Typeface.BOLD)
@@ -119,7 +119,7 @@ class SystemTabView(
             background = UiHelper.roundedBox(pal.selectedBg, UiHelper.dp(context, 12f), pal.cardBorder, 1)
         }
         intervalBtns.clear()
-        val modes = listOf("30m" to "30 phút", "60m" to "1 tiếng", "realtime" to "Liên tục")
+        val modes = listOf("30m" to "30 phút", "60m" to "1 tiếng", "120m" to "2 tiếng")
         for ((key, label) in modes) {
             val btn = TextView(context).apply {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -129,7 +129,7 @@ class SystemTabView(
                 setPadding(0, UiHelper.dp(context, 8f), 0, UiHelper.dp(context, 8f))
                 setOnClickListener {
                     applyIntervalVisuals(key, pal)
-                    onIntervalChanged(key)
+                    onWeatherIntervalChanged(key)
                 }
             }
             intervalBtns[key] = btn
@@ -165,7 +165,7 @@ class SystemTabView(
     fun updateMetrics(isBatteryUnrestricted: Boolean, isNotificationGranted: Boolean) {
         val s = SystemStatsHelper.readStats(context)
         val pal = UiHelper.palette(context)
-        applyIntervalVisuals(WidgetRefreshJobService.currentMode(context), pal)
+        applyIntervalVisuals(WidgetRefreshJobService.weatherMode(context), pal)
 
         tvPinVal.text = "${s.batteryLevel}%"
         tvPinSub.text = when {
@@ -213,9 +213,9 @@ class SystemTabView(
             btn.background = if (active) UiHelper.roundedBox(pal.accent, UiHelper.dp(context, 9f)) else null
         }
         tvIntervalDesc.text = when (mode) {
-            "60m" -> "Siêu tiết kiệm pin: tắt chạy ngầm, cập nhật Pin/Nhiệt/RAM/Thời tiết mỗi 1 tiếng. Đồng hồ vẫn tự nhảy."
-            "realtime" -> "Chạy nền khi sáng màn hình để nhảy số mỗi 15 giây (hoặc 1 giây nếu bật Hiện giây); tốn pin hơn."
-            else -> "Khuyên dùng: tắt chạy ngầm, cập nhật thông số & thời tiết mỗi 30 phút. Đồng hồ vẫn tự nhảy chuẩn."
+            "60m" -> "Thời tiết làm mới mỗi 1 tiếng để tiết kiệm pin & mạng. Pin, Nhiệt độ, RAM & Đồng hồ vẫn cập nhật liên tục khi sáng màn hình."
+            "120m" -> "Thời tiết làm mới mỗi 2 tiếng (siêu tiết kiệm). Pin, Nhiệt độ, RAM & Đồng hồ vẫn cập nhật liên tục khi sáng màn hình."
+            else -> "Thời tiết làm mới mỗi 30 phút (khuyên dùng). Pin, Nhiệt độ, RAM & Đồng hồ vẫn cập nhật liên tục khi sáng màn hình."
         }
     }
 

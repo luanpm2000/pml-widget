@@ -25,12 +25,11 @@ class WidgetRealtimeService : Service() {
         private const val NOTIFICATION_ID = 4102
 
         fun syncServiceState(context: Context) {
-            val enabled = WidgetRefreshJobService.currentMode(context) == "realtime"
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, PmlAppWidgetProvider::class.java))
 
             val intent = Intent(context, WidgetRealtimeService::class.java)
-            if (enabled && ids.isNotEmpty()) {
+            if (ids.isNotEmpty()) {
                 try {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         context.startForegroundService(intent)
@@ -46,7 +45,9 @@ class WidgetRealtimeService : Service() {
     }
 
     private val handler = Handler(Looper.getMainLooper())
-    private var lastWeatherFetchMs = 0L
+    private var lastBatteryLevel = -1
+    private var lastChargingState: Boolean? = null
+    private var isFetchingWeather = false
     private var isRunning = false
 
     private val screenReceiver = object : BroadcastReceiver() {
@@ -54,13 +55,58 @@ class WidgetRealtimeService : Service() {
             when (intent?.action) {
                 Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> {
                     PmlAppWidgetProvider.updateAllWidgets(this@WidgetRealtimeService)
+                    maybeFetchWeatherAsync()
                     scheduleNextTick()
                 }
                 Intent.ACTION_SCREEN_OFF -> {
                     handler.removeCallbacks(tickRunnable)
                 }
+                Intent.ACTION_BATTERY_CHANGED -> {
+                    val lvl = intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
+                    val scale = intent.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100)
+                    val pct = if (lvl >= 0 && scale > 0) (lvl * 100) / scale else -1
+                    val st = intent.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1)
+                    val chg = st == android.os.BatteryManager.BATTERY_STATUS_CHARGING ||
+                        st == android.os.BatteryManager.BATTERY_STATUS_FULL
+                    if (pct >= 0 && (pct != lastBatteryLevel || chg != lastChargingState)) {
+                        val isFirstSticky = lastBatteryLevel == -1
+                        lastBatteryLevel = pct
+                        lastChargingState = chg
+                        if (!isFirstSticky) {
+                            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                            if (pm.isInteractive) {
+                                PmlAppWidgetProvider.updateAllWidgets(this@WidgetRealtimeService)
+                            }
+                        }
+                    }
+                }
+                Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED -> {
+                    val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                    if (pm.isInteractive) {
+                        PmlAppWidgetProvider.updateAllWidgets(this@WidgetRealtimeService)
+                    }
+                }
             }
         }
+    }
+
+    private fun maybeFetchWeatherAsync() {
+        if (isFetchingWeather) return
+        val prefs = getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
+        val lastUpdate = prefs.getLong("weather_updated_ms", 0L)
+        val intervalMs = WidgetRefreshJobService.weatherIntervalMs(this)
+        if (System.currentTimeMillis() - lastUpdate < intervalMs - 60_000L) return
+
+        isFetchingWeather = true
+        Thread {
+            try {
+                if (SystemStatsHelper.fetchAndSaveWeather(this@WidgetRealtimeService, force = false)) {
+                    PmlAppWidgetProvider.updateAllWidgets(this@WidgetRealtimeService)
+                }
+            } finally {
+                isFetchingWeather = false
+            }
+        }.start()
     }
 
     private val tickRunnable = object : Runnable {
@@ -70,17 +116,7 @@ class WidgetRealtimeService : Service() {
             if (!pm.isInteractive) return
 
             PmlAppWidgetProvider.updateAllWidgets(this@WidgetRealtimeService)
-
-            val nowMs = System.currentTimeMillis()
-            if (nowMs - lastWeatherFetchMs >= 20 * 60 * 1000L) {
-                lastWeatherFetchMs = nowMs
-                Thread {
-                    if (SystemStatsHelper.fetchAndSaveWeather(this@WidgetRealtimeService, force = false)) {
-                        PmlAppWidgetProvider.updateAllWidgets(this@WidgetRealtimeService)
-                    }
-                }.start()
-            }
-
+            maybeFetchWeatherAsync()
             scheduleNextTick()
         }
     }
@@ -103,6 +139,9 @@ class WidgetRealtimeService : Service() {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_BATTERY_CHANGED)
+            addAction(Intent.ACTION_POWER_CONNECTED)
+            addAction(Intent.ACTION_POWER_DISCONNECTED)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(screenReceiver, filter, RECEIVER_NOT_EXPORTED)

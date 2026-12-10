@@ -157,7 +157,8 @@ object SystemStatsHelper {
             val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
             val nowMs = System.currentTimeMillis()
             val lastUpdate = prefs.getLong("weather_updated_ms", 0L)
-            if (!force && overrideLat == null && nowMs - lastUpdate < 20 * 60 * 1000L) {
+            val minGapMs = (WidgetRefreshJobService.weatherIntervalMs(context) - 60_000L).coerceAtLeast(60_000L)
+            if (!force && overrideLat == null && nowMs - lastUpdate < minGapMs) {
                 return false
             }
 

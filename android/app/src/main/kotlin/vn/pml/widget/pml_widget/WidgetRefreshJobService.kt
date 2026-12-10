@@ -12,29 +12,36 @@ class WidgetRefreshJobService : JobService() {
 
     companion object {
         private const val JOB_ID = 7301
-        private const val PREF_SCHEDULED_MODE = "job_scheduled_interval"
+        private const val PREF_SCHEDULED_MODE = "job_scheduled_weather_interval"
 
-        fun currentMode(context: Context): String {
+        fun weatherMode(context: Context): String {
             val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
-            return prefs.getString("cfg_updateInterval", "30m") ?: "30m"
+            return prefs.getString("cfg_weatherInterval", null)
+                ?: when (prefs.getString("cfg_updateInterval", "30m")) {
+                    "60m" -> "60m"
+                    "120m" -> "120m"
+                    else -> "30m"
+                }
+        }
+
+        fun weatherIntervalMs(context: Context): Long {
+            return when (weatherMode(context)) {
+                "120m" -> 120 * 60 * 1000L
+                "60m" -> 60 * 60 * 1000L
+                else -> 30 * 60 * 1000L
+            }
         }
 
         fun schedule(context: Context, forceReschedule: Boolean = false) {
             val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
-            val mode = currentMode(context)
+            val mode = weatherMode(context)
             val scheduler = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
             val prevScheduled = prefs.getString(PREF_SCHEDULED_MODE, null)
             if (!forceReschedule && scheduler.getPendingJob(JOB_ID) != null && prevScheduled == mode) {
                 return
             }
 
-            if (mode == "realtime") {
-                scheduler.cancel(JOB_ID)
-                prefs.edit().putString(PREF_SCHEDULED_MODE, "realtime").apply()
-                return
-            }
-
-            val periodMs = if (mode == "60m") 60 * 60 * 1000L else 30 * 60 * 1000L
+            val periodMs = weatherIntervalMs(context)
             val component = ComponentName(context, WidgetRefreshJobService::class.java)
             val info = JobInfo.Builder(JOB_ID, component)
                 .setPeriodic(periodMs)

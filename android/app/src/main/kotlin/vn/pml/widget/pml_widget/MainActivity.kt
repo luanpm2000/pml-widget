@@ -121,13 +121,9 @@ class MainActivity : Activity() {
         calendarTab = CalendarTabView(this)
         systemTab = SystemTabView(
             context = this,
-            onIntervalChanged = { mode ->
-                prefs().edit()
-                    .putString("cfg_updateInterval", mode)
-                    .putBoolean("cfg_realtimeService", mode == "realtime")
-                    .apply()
+            onWeatherIntervalChanged = { mode ->
+                prefs().edit().putString("cfg_weatherInterval", mode).apply()
                 WidgetRefreshJobService.schedule(this, forceReschedule = true)
-                WidgetRealtimeService.syncServiceState(this)
             },
             onBatteryClick = { requestBatteryOptimization() },
             onNotifClick = { handleNotificationPermissionRequest() }
@@ -218,13 +214,13 @@ class MainActivity : Activity() {
 
     private fun ensureDefaultPrefs() {
         val p = prefs()
-        if (!p.getBoolean("migrated_native_v21", false)) {
+        if (!p.getBoolean("migrated_native_v22", false)) {
             p.edit().apply {
-                putBoolean("migrated_native_v21", true)
-                if (!p.contains("cfg_updateInterval")) {
-                    putString("cfg_updateInterval", "30m")
-                    putBoolean("cfg_realtimeService", false)
+                putBoolean("migrated_native_v22", true)
+                if (!p.contains("cfg_weatherInterval")) {
+                    putString("cfg_weatherInterval", "30m")
                 }
+                putBoolean("cfg_realtimeService", true)
                 if (!p.contains("cfg_layoutStyle")) {
                     putString("cfg_layoutStyle", "systemStats")
                 }
@@ -362,7 +358,8 @@ class MainActivity : Activity() {
         if (isWeatherLoading) return
         val lastMs = prefs().getLong("weather_updated_ms", 0L)
         val hasHourly = !prefs().getString("weather_hourly_json", "").isNullOrEmpty()
-        if (!force && hasHourly && lastMs > 0L && System.currentTimeMillis() - lastMs < 15 * 60 * 1000L) {
+        val gapMs = WidgetRefreshJobService.weatherIntervalMs(this)
+        if (!force && hasHourly && lastMs > 0L && System.currentTimeMillis() - lastMs < gapMs) {
             weatherTab.refreshUi(false)
             return
         }
