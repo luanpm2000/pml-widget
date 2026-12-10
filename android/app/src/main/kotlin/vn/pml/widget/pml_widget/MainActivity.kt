@@ -8,9 +8,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
+import android.location.LocationListener
 import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.ActivityCompat
@@ -85,7 +90,8 @@ class MainActivity : FlutterActivity() {
                         result.success(extractTabFromIntent(intent))
                     }
                     "getCoarseLocation" -> {
-                        handleCoarseLocationRequest(result)
+                        val openSettings = call.argument<Boolean>("openSettings") ?: false
+                        handleCoarseLocationRequest(result, openSettings)
                     }
                     "getWallpaperColors" -> {
                         result.success(readSystemWallpaperColors())
@@ -161,22 +167,39 @@ class MainActivity : FlutterActivity() {
         return data.getQueryParameter("tab") ?: data.host
     }
 
-    private fun handleCoarseLocationRequest(result: MethodChannel.Result) {
+    private fun handleCoarseLocationRequest(
+        result: MethodChannel.Result,
+        openSettingsIfDenied: Boolean = false
+    ) {
         if (ContextCompat.checkSelfPermission(
                 this,
                 Manifest.permission.ACCESS_COARSE_LOCATION
             ) != PackageManager.PERMISSION_GRANTED
         ) {
-            pendingLocationResult?.success(null)
-            pendingLocationResult = result
-            ActivityCompat.requestPermissions(
+            val prefs = getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
+            val askedBefore = prefs.getBoolean("asked_loc_perm", false)
+            val canShowRationale = ActivityCompat.shouldShowRequestPermissionRationale(
                 this,
-                arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION),
-                2002
+                Manifest.permission.ACCESS_COARSE_LOCATION
             )
+            if (!askedBefore || canShowRationale) {
+                prefs.edit().putBoolean("asked_loc_perm", true).apply()
+                pendingLocationResult?.success(null)
+                pendingLocationResult = result
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION),
+                    2002
+                )
+                return
+            }
+            if (openSettingsIfDenied) {
+                openAppDetailsSettings()
+            }
+            result.success(null)
             return
         }
-        result.success(readFastNetworkLocation())
+        resolveActiveCoarseLocation(result)
     }
 
     override fun onRequestPermissionsResult(
@@ -204,10 +227,11 @@ class MainActivity : FlutterActivity() {
         if (requestCode == 2002) {
             val pending = pendingLocationResult
             pendingLocationResult = null
+            if (pending == null) return
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                pending?.success(readFastNetworkLocation())
+                resolveActiveCoarseLocation(pending)
             } else {
-                pending?.success(null)
+                pending.success(null)
             }
         }
     }
@@ -259,40 +283,115 @@ class MainActivity : FlutterActivity() {
             }
             startActivity(intent)
         } catch (_: Exception) {
-            try {
-                val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                    data = Uri.parse("package:$packageName")
-                }
-                startActivity(fallback)
-            } catch (_: Exception) {
+            openAppDetailsSettings()
+        }
+    }
+
+    private fun openAppDetailsSettings() {
+        try {
+            val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.parse("package:$packageName")
             }
+            startActivity(fallback)
+        } catch (_: Exception) {
         }
     }
 
     @Suppress("MissingPermission")
-    private fun readFastNetworkLocation(): Map<String, Double>? {
-        return try {
+    private fun resolveActiveCoarseLocation(result: MethodChannel.Result) {
+        try {
             val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
-            val providers = listOf(
-                LocationManager.NETWORK_PROVIDER,
-                LocationManager.PASSIVE_PROVIDER,
-                LocationManager.GPS_PROVIDER
-            )
+            val providers = mutableListOf<String>()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                providers.add(LocationManager.FUSED_PROVIDER)
+            }
+            providers.add(LocationManager.NETWORK_PROVIDER)
+            providers.add(LocationManager.PASSIVE_PROVIDER)
+            providers.add(LocationManager.GPS_PROVIDER)
+
             var best: Location? = null
             for (p in providers) {
-                if (!lm.isProviderEnabled(p)) continue
-                val loc = lm.getLastKnownLocation(p) ?: continue
-                if (best == null || loc.time > best.time) {
-                    best = loc
+                try {
+                    if (!lm.isProviderEnabled(p)) continue
+                    val loc = lm.getLastKnownLocation(p) ?: continue
+                    if (best == null || loc.time > best.time) {
+                        best = loc
+                    }
+                } catch (_: Exception) {
                 }
             }
-            if (best != null) {
-                mapOf("lat" to best.latitude, "lon" to best.longitude)
+
+            val isFresh = best != null && (System.currentTimeMillis() - best.time) < 15 * 60 * 1000L
+            if (isFresh && best != null) {
+                result.success(mapOf("lat" to best.latitude, "lon" to best.longitude))
+                return
+            }
+
+            val activeProvider = providers.firstOrNull { p ->
+                p != LocationManager.PASSIVE_PROVIDER && try {
+                    lm.isProviderEnabled(p)
+                } catch (_: Exception) {
+                    false
+                }
+            }
+            if (activeProvider == null) {
+                result.success(best?.let { mapOf("lat" to it.latitude, "lon" to it.longitude) })
+                return
+            }
+
+            val mainHandler = Handler(Looper.getMainLooper())
+            var completed = false
+            fun finishWith(loc: Location?) {
+                if (completed) return
+                completed = true
+                val chosen = loc ?: best
+                result.success(chosen?.let { mapOf("lat" to it.latitude, "lon" to it.longitude) })
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val cancelSignal = CancellationSignal()
+                val timeout = Runnable {
+                    cancelSignal.cancel()
+                    finishWith(null)
+                }
+                mainHandler.postDelayed(timeout, 4500L)
+                lm.getCurrentLocation(
+                    activeProvider,
+                    cancelSignal,
+                    ContextCompat.getMainExecutor(this)
+                ) { loc ->
+                    mainHandler.removeCallbacks(timeout)
+                    finishWith(loc)
+                }
             } else {
-                null
+                val listener = object : LocationListener {
+                    override fun onLocationChanged(location: Location) {
+                        mainHandler.removeCallbacksAndMessages(null)
+                        try {
+                            lm.removeUpdates(this)
+                        } catch (_: Exception) {
+                        }
+                        finishWith(location)
+                    }
+
+                    @Deprecated("Deprecated in Java")
+                    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+                    override fun onProviderEnabled(provider: String) {}
+                    override fun onProviderDisabled(provider: String) {}
+                }
+                val timeout = Runnable {
+                    try {
+                        lm.removeUpdates(listener)
+                    } catch (_: Exception) {
+                    }
+                    finishWith(null)
+                }
+                mainHandler.postDelayed(timeout, 4500L)
+                @Suppress("DEPRECATION")
+                lm.requestSingleUpdate(activeProvider, listener, Looper.getMainLooper())
             }
         } catch (_: Exception) {
-            null
+            result.success(null)
         }
     }
 

@@ -26,7 +26,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   WidgetConfig _config = const WidgetConfig();
   WeatherData? _weather;
   CityPreset _city = WeatherService.vietnamCities.first;
-  bool _useGps = false;
+  bool _useGps = true;
   bool _loadingWeather = false;
   SystemStats _stats = const SystemStats();
   bool _batteryUnrestricted = false;
@@ -160,7 +160,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _refreshWeather() async {
+  Future<void> _refreshWeather({bool openSettingsIfDenied = false}) async {
     if (_loadingWeather) return;
     if (mounted) setState(() => _loadingWeather = true);
 
@@ -170,11 +170,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       String locName = _city.name;
 
       if (_useGps) {
-        final gps = await _weatherService.tryResolveGpsLocation();
+        final gps = await _weatherService.tryResolveGpsLocation(
+          openSettings: openSettingsIfDenied,
+        );
         if (gps != null) {
           lat = gps.lat;
           lon = gps.lon;
           locName = gps.name;
+          if (mounted) {
+            setState(() => _city = CityPreset(locName, lat, lon));
+          }
         }
       }
 
@@ -297,7 +302,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               onToggleGps: (v) async {
                 await _weatherService.setUseGps(v);
                 setState(() => _useGps = v);
-                await _refreshWeather();
+                await _refreshWeather(openSettingsIfDenied: v);
               },
               onSelectCity: (city) async {
                 await _weatherService.saveCity(city);

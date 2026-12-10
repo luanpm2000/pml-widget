@@ -42,7 +42,13 @@ class WeatherService {
 
   Future<bool> getUseGps() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_useGpsPrefKey) ?? false;
+    if (!(prefs.getBool('migrated_auto_location_v17') ?? false)) {
+      await prefs.setBool('migrated_auto_location_v17', true);
+      if (!prefs.containsKey(_cityPrefKey)) {
+        await prefs.setBool(_useGpsPrefKey, true);
+      }
+    }
+    return prefs.getBool(_useGpsPrefKey) ?? true;
   }
 
   Future<void> setUseGps(bool enabled) async {
@@ -74,19 +80,57 @@ class WeatherService {
     );
   }
 
-  Future<({double lat, double lon, String name})?> tryResolveGpsLocation() async {
-    if (!Platform.isAndroid) return null;
-    try {
-      final res = await _channel.invokeMethod<Map<dynamic, dynamic>>('getCoarseLocation');
-      if (res == null) return null;
-      final lat = (res['lat'] as num?)?.toDouble();
-      final lon = (res['lon'] as num?)?.toDouble();
-      if (lat == null || lon == null) return null;
-      final name = await reverseGeocodeVi(lat, lon);
-      return (lat: lat, lon: lon, name: name);
-    } catch (_) {
-      return null;
+  Future<({double lat, double lon, String name})?> tryResolveGpsLocation({
+    bool openSettings = false,
+  }) async {
+    if (Platform.isAndroid) {
+      try {
+        final res = await _channel
+            .invokeMethod<Map<dynamic, dynamic>>(
+              'getCoarseLocation',
+              {'openSettings': openSettings},
+            )
+            .timeout(const Duration(seconds: 8));
+        final lat = (res?['lat'] as num?)?.toDouble();
+        final lon = (res?['lon'] as num?)?.toDouble();
+        if (lat != null && lon != null) {
+          final name = await reverseGeocodeVi(lat, lon);
+          return (lat: lat, lon: lon, name: name);
+        }
+      } catch (_) {}
     }
+    return _tryResolveIpLocation();
+  }
+
+  Future<({double lat, double lon, String name})?> _tryResolveIpLocation() async {
+    final endpoints = <String>[
+      'https://ipwho.is/',
+      'https://get.geojs.io/v1/ip/geo.json',
+    ];
+    for (final url in endpoints) {
+      try {
+        final resp = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 4));
+        if (resp.statusCode != 200) continue;
+        final data = jsonDecode(resp.body) as Map<String, dynamic>;
+        if (data['success'] == false) continue;
+        final latRaw = data['latitude'];
+        final lonRaw = data['longitude'];
+        final lat = latRaw is num ? latRaw.toDouble() : double.tryParse('$latRaw');
+        final lon = lonRaw is num ? lonRaw.toDouble() : double.tryParse('$lonRaw');
+        if (lat == null || lon == null) continue;
+        final city = (data['city'] as String?)?.trim() ?? '';
+        final region = (data['region'] as String?)?.trim() ?? '';
+        final rev = await reverseGeocodeVi(lat, lon);
+        final fallbackName = [city, if (region.isNotEmpty && region != city) region]
+            .where((s) => s.isNotEmpty)
+            .join(', ');
+        final name = rev != 'Vị trí hiện tại'
+            ? rev
+            : (fallbackName.isNotEmpty ? fallbackName : 'Vị trí hiện tại');
+        return (lat: lat, lon: lon, name: name);
+      } catch (_) {}
+    }
+    return null;
   }
 
   Future<String> reverseGeocodeVi(double lat, double lon) async {

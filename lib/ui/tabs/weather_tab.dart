@@ -249,16 +249,22 @@ class _WeatherTabState extends State<WeatherTab> {
             child: Column(
               children: [
                 SwitchListTile(
-                  title: const Text('Định vị GPS tự động'),
-                  subtitle: const Text('Tự cập nhật thời tiết theo vị trí hiện tại'),
+                  title: const Text('Tự động lấy vị trí'),
+                  subtitle: const Text(
+                    'Tự xác định vị trí theo GPS/mạng, không cần chọn thủ công',
+                  ),
                   value: widget.useGps,
                   onChanged: (v) => widget.onToggleGps(v),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.edit_location_alt_outlined),
-                  title: const Text('Chọn thành phố'),
-                  subtitle: Text(widget.currentCity.name),
+                  title: const Text('Chọn khu vực khác (thủ công)'),
+                  subtitle: Text(
+                    widget.useGps
+                        ? 'Đang tự động: ${w?.locationName ?? widget.currentCity.name}'
+                        : widget.currentCity.name,
+                  ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: _openCityPicker,
                 ),
