@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_bg_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY" />
+
+    <!-- Kim Tối giản (Scandi 3 cột đối xứng Apple Watch Ultra) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="13dp"
+        android:paddingVertical="12dp">
+
+        <!-- Cột trái: Tháng + Ngày cực đại + Thứ & Âm lịch -->
+        <LinearLayout
+            android:id="@+id/area_cal"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center_vertical|start"
+            android:orientation="vertical"
+            android:paddingEnd="4dp">
+
+            <TextView
+                android:id="@+id/tv_cal_month"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/pjs_bold"
+                android:text="THÁNG 12"
+                android:textColor="#38BDF8"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_cal_day"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/pjs_bold"
+                android:includeFontPadding="false"
+                android:text="10"
+                android:textColor="#FFFFFF"
+                android:textSize="40sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/pjs_bold"
+                android:maxLines="1"
+                android:text="Thứ Năm"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_lunar"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/pjs_medium"
+                android:maxLines="1"
+                android:text="ÂL 2/11 · Mậu Ngọ"
+                android:textColor="#CCFFFFFF"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <!-- Trung tâm: Mặt đồng hồ kim Scandi bo tròn vuông lớn -->
+        <FrameLayout
+            android:id="@+id/area_clock"
+            android:layout_width="116dp"
+            android:layout_height="116dp"
+            android:layout_marginHorizontal="4dp">
+
+            <AnalogClock
+                android:id="@+id/analog_clock_dark"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:dial="@drawable/analog_dial_scandi_dark"
+                android:hand_hour="@drawable/analog_hand_hour"
+                android:hand_minute="@drawable/analog_hand_minute" />
+
+            <AnalogClock
+                android:id="@+id/analog_clock_light"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:dial="@drawable/analog_dial_scandi_light"
+                android:hand_hour="@drawable/analog_hand_hour_light"
+                android:hand_minute="@drawable/analog_hand_minute_light"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <!-- Cột phải: Thời tiết & Pin/Nhiệt -->
+        <LinearLayout
+            android:id="@+id/area_weather"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center_vertical|end"
+            android:orientation="vertical"
+            android:paddingStart="4dp">
+
+            <TextView
+                android:id="@+id/btn_refresh"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/pjs_medium"
+                android:padding="2dp"
+                android:text="↻"
+                android:textColor="#CCFFFFFF"
+                android:textSize="14sp" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/iv_weather_icon"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:contentDescription="@null"
+                    android:scaleType="fitCenter" />
+
+                <TextView
+                    android:id="@+id/tv_weather_temp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:fontFamily="@font/pjs_bold"
+                    android:includeFontPadding="false"
+                    android:text="18°"
+                    android:textColor="#FFFFFF"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_location"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/pjs_medium"
+                android:gravity="end"
+                android:maxLines="1"
+                android:text="Hà Nội"
+                android:textColor="#CCFFFFFF"
+                android:textSize="10.5sp" />
+
+            <TextView
+                android:id="@+id/tv_battery"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/pjs_bold"
+                android:maxLines="1"
+                android:text="● 79% · 33°C"
+                android:textColor="#4ADE80"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
