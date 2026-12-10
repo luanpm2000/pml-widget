@@ -243,10 +243,15 @@ class MainActivity : Activity() {
                 setOnClickListener { selectTab(i) }
             }
             val pill = FrameLayout(this).apply {
-                val pH = UiHelper.dp(this@MainActivity, 16f)
-                val pV = UiHelper.dp(this@MainActivity, 5f)
-                setPadding(pH, pV, pH, pV)
-                addView(UiHelper.navIconView(this@MainActivity, i, pal.textSecondary))
+                layoutParams = LinearLayout.LayoutParams(
+                    UiHelper.dp(this@MainActivity, 56f),
+                    UiHelper.dp(this@MainActivity, 32f)
+                )
+                val iconSz = UiHelper.dp(this@MainActivity, 21f)
+                addView(
+                    UiHelper.navIconView(this@MainActivity, i, pal.textSecondary),
+                    FrameLayout.LayoutParams(iconSz, iconSz, Gravity.CENTER)
+                )
             }
             val lbl = TextView(this).apply {
                 text = tabLabels[i]

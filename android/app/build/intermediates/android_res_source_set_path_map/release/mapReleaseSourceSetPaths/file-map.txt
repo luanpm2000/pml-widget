@@ -1,8 +1,0 @@
-vn.pml.widget.pml_widget.app-pngs-0 D:\PML Wiget\android\app\build\generated\res\pngs\release
-vn.pml.widget.pml_widget.app-updated_navigation_xml-1 D:\PML Wiget\android\app\build\generated\updated_navigation_xml\release
-vn.pml.widget.pml_widget.app-packageReleaseResources-2 D:\PML Wiget\android\app\build\intermediates\incremental\release\packageReleaseResources\merged.dir
-vn.pml.widget.pml_widget.app-packageReleaseResources-3 D:\PML Wiget\android\app\build\intermediates\incremental\release\packageReleaseResources\stripped.dir
-vn.pml.widget.pml_widget.app-merged-not-compiled-resources-4 D:\PML Wiget\android\app\build\intermediates\merged-not-compiled-resources\release
-vn.pml.widget.pml_widget.app-release-5 D:\PML Wiget\android\app\build\intermediates\merged_res\release\mergeReleaseResources
-vn.pml.widget.pml_widget.app-main-6 D:\PML Wiget\android\app\src\main\res
-vn.pml.widget.pml_widget.app-release-7 D:\PML Wiget\android\app\src\release\res

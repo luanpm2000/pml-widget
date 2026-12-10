@@ -466,41 +466,89 @@ class WidgetStudioTabView(
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        val sz = UiHelper.dp(context, 30f)
-        // Auto (0) option
+        val sz = UiHelper.dp(context, 29f)
+        val gapEnd = UiHelper.dp(context, 6f)
+        // Auto (0) pill button (clean & unmistakable)
+        val isAuto = selected == 0
         row.addView(TextView(context).apply {
-            layoutParams = LinearLayout.LayoutParams(sz, sz).apply { marginEnd = UiHelper.dp(context, 8f) }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                sz
+            ).apply { marginEnd = gapEnd }
             gravity = Gravity.CENTER
-            text = "✦"
-            setTextColor(pal.textPrimary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            text = "Mặc định"
+            setTextColor(if (isAuto) Color.WHITE else pal.textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(UiHelper.dp(context, 10f), 0, UiHelper.dp(context, 10f), 0)
             background = UiHelper.roundedBox(
-                fillColor = pal.cardBg,
+                fillColor = if (isAuto) pal.accent else pal.selectedBg,
                 radiusPx = sz / 2,
-                strokeColor = if (selected == 0) pal.accent else pal.cardBorder,
-                strokePx = UiHelper.dp(context, if (selected == 0) 2.2f else 1f)
+                strokeColor = if (isAuto) pal.accent else pal.cardBorder,
+                strokePx = 1
             )
             setOnClickListener { onPick(0) }
         })
 
+        // Smooth 7-color Rainbow HSV picker circle placed upfront so it is always visible without scrolling
+        val isCustom = selected != 0 && selected !in presets
+        val rainbowHalo = FrameLayout(context).apply {
+            layoutParams = LinearLayout.LayoutParams(sz, sz).apply { marginEnd = gapEnd }
+            val pad = UiHelper.dp(context, 2.5f)
+            setPadding(pad, pad, pad, pad)
+            background = if (isCustom) {
+                UiHelper.roundedBox(Color.TRANSPARENT, sz / 2, pal.accent, UiHelper.dp(context, 2f))
+            } else {
+                null
+            }
+            contentDescription = "Chọn màu tùy chỉnh"
+            setOnClickListener { onRainbow() }
+        }
+        rainbowHalo.addView(UiHelper.rainbowCircleView(context, 28f).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            setOnClickListener { onRainbow() }
+        })
+        row.addView(rainbowHalo)
+
         for (c in presets.filter { it != 0 }) {
             val isSel = selected == c
-            row.addView(View(context).apply {
-                layoutParams = LinearLayout.LayoutParams(sz, sz).apply { marginEnd = UiHelper.dp(context, 8f) }
+            val lum = (Color.red(c) * 0.299 + Color.green(c) * 0.587 + Color.blue(c) * 0.114)
+            val checkColor = if (lum > 185) Color.parseColor("#0F172A") else Color.WHITE
+
+            val halo = FrameLayout(context).apply {
+                layoutParams = LinearLayout.LayoutParams(sz, sz).apply { marginEnd = gapEnd }
+                val gap = UiHelper.dp(context, 2.5f)
+                setPadding(gap, gap, gap, gap)
+                background = if (isSel) {
+                    UiHelper.roundedBox(Color.TRANSPARENT, sz / 2, pal.accent, UiHelper.dp(context, 2f))
+                } else {
+                    null
+                }
+                setOnClickListener { onPick(c) }
+            }
+            val dot = TextView(context).apply {
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+                gravity = Gravity.CENTER
+                text = if (isSel) "✓" else ""
+                setTextColor(checkColor)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTypeface(typeface, Typeface.BOLD)
                 background = UiHelper.roundedBox(
                     fillColor = c,
                     radiusPx = sz / 2,
-                    strokeColor = if (isSel) pal.accent else pal.cardBorder,
-                    strokePx = UiHelper.dp(context, if (isSel) 2.5f else 1f)
+                    strokeColor = pal.cardBorder,
+                    strokePx = UiHelper.dp(context, 1f).coerceAtLeast(1)
                 )
-                setOnClickListener { onPick(c) }
-            })
+            }
+            halo.addView(dot)
+            row.addView(halo)
         }
-
-        // Rainbow 7-color HSV picker circle
-        row.addView(UiHelper.rainbowCircleView(context, 30f).apply {
-            setOnClickListener { onRainbow() }
-        })
 
         scroll.addView(row)
         box.addView(scroll)

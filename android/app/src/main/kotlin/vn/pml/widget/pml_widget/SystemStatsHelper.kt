@@ -1,6 +1,7 @@
 package vn.pml.widget.pml_widget
 
 import android.app.ActivityManager
+import android.app.usage.StorageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -9,6 +10,7 @@ import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import android.os.Environment
 import android.os.StatFs
+import android.os.storage.StorageManager
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -47,9 +49,17 @@ object SystemStatsHelper {
         val totalRamGb = memInfo.totalMem / (1024.0 * 1024.0 * 1024.0)
         val usedRamGb = (memInfo.totalMem - memInfo.availMem) / (1024.0 * 1024.0 * 1024.0)
 
-        val stat = StatFs(Environment.getDataDirectory().path)
-        val totalStorageGb = stat.totalBytes / (1024.0 * 1024.0 * 1024.0)
-        val freeStorageGb = stat.availableBytes / (1024.0 * 1024.0 * 1024.0)
+        var totalStorageGb: Double
+        var freeStorageGb: Double
+        try {
+            val ssm = context.getSystemService(Context.STORAGE_STATS_SERVICE) as StorageStatsManager
+            totalStorageGb = ssm.getTotalBytes(StorageManager.UUID_DEFAULT) / 1_000_000_000.0
+            freeStorageGb = ssm.getFreeBytes(StorageManager.UUID_DEFAULT) / 1_000_000_000.0
+        } catch (_: Exception) {
+            val stat = StatFs(Environment.getDataDirectory().path)
+            totalStorageGb = stat.totalBytes / 1_000_000_000.0
+            freeStorageGb = stat.availableBytes / 1_000_000_000.0
+        }
 
         return NativeSystemStats(
             batteryLevel = batteryPct,

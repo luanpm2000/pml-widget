@@ -1,7 +1,0 @@
-vn.pml.widget.pml_widget.app-pngs-0 D:\PML Wiget\android\app\build\generated\res\pngs\debug
-vn.pml.widget.pml_widget.app-updated_navigation_xml-1 D:\PML Wiget\android\app\build\generated\updated_navigation_xml\debug
-vn.pml.widget.pml_widget.app-packageDebugResources-2 D:\PML Wiget\android\app\build\intermediates\incremental\debug\packageDebugResources\merged.dir
-vn.pml.widget.pml_widget.app-packageDebugResources-3 D:\PML Wiget\android\app\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
-vn.pml.widget.pml_widget.app-debug-4 D:\PML Wiget\android\app\build\intermediates\merged_res\debug\mergeDebugResources
-vn.pml.widget.pml_widget.app-debug-5 D:\PML Wiget\android\app\src\debug\res
-vn.pml.widget.pml_widget.app-main-6 D:\PML Wiget\android\app\src\main\res

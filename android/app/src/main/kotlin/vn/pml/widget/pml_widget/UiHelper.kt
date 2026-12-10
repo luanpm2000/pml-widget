@@ -12,6 +12,7 @@ import android.graphics.PorterDuff
 import android.graphics.Shader
 import android.graphics.SweepGradient
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.text.Editable
 import android.text.TextWatcher
@@ -19,9 +20,10 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.Window
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.SeekBar
 import android.widget.TextView
 
 data class AppPalette(
@@ -144,24 +146,37 @@ object UiHelper {
         val sizePx = dp(context, sizeDp)
         return object : View(context) {
             private val sweepPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-            private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            private val innerGlow = Paint(Paint.ANTI_ALIAS_FLAG)
+            private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
-                strokeWidth = dp(context, 1.5f).toFloat()
-                color = Color.WHITE
+                strokeWidth = dp(context, 1.4f).toFloat()
+                color = Color.parseColor("#30000000")
             }
             private val colors = intArrayOf(
-                Color.RED, Color.YELLOW, Color.GREEN,
-                Color.CYAN, Color.BLUE, Color.MAGENTA, Color.RED
+                0xFFFF3B30.toInt(), 0xFFFF9500.toInt(), 0xFFFFCC00.toInt(),
+                0xFF34C759.toInt(), 0xFF0EA5E9.toInt(), 0xFF6366F1.toInt(),
+                0xFFEC4899.toInt(), 0xFFFF3B30.toInt()
             )
 
             override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-                sweepPaint.shader = SweepGradient(w / 2f, h / 2f, colors, null)
+                val cx = w / 2f
+                val cy = h / 2f
+                sweepPaint.shader = SweepGradient(cx, cy, colors, null)
+                innerGlow.shader = android.graphics.RadialGradient(
+                    cx, cy, minOf(w, h) / 2f,
+                    Color.argb(140, 255, 255, 255),
+                    Color.TRANSPARENT,
+                    Shader.TileMode.CLAMP
+                )
             }
 
             override fun onDraw(canvas: Canvas) {
-                val r = minOf(width, height) / 2f - borderPaint.strokeWidth
-                canvas.drawCircle(width / 2f, height / 2f, r, sweepPaint)
-                canvas.drawCircle(width / 2f, height / 2f, r, borderPaint)
+                val cx = width / 2f
+                val cy = height / 2f
+                val r = minOf(width, height) / 2f - ringPaint.strokeWidth
+                canvas.drawCircle(cx, cy, r, sweepPaint)
+                canvas.drawCircle(cx, cy, r, innerGlow)
+                canvas.drawCircle(cx, cy, r, ringPaint)
             }
         }.apply {
             layoutParams = LinearLayout.LayoutParams(sizePx, sizePx)
@@ -180,58 +195,108 @@ object UiHelper {
         var currentColor = Color.HSVToColor(hsv)
         var updatingFromTouch = false
 
+        val dialog = AlertDialog.Builder(context).create()
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        val cardBg = if (pal.isDark) Color.parseColor("#F50F172A") else Color.parseColor("#FCFFFFFF")
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(context, 18f), dp(context, 14f), dp(context, 18f), dp(context, 6f))
+            val pad = dp(context, 18f)
+            setPadding(pad, pad, pad, pad)
+            background = roundedBox(cardBg, dp(context, 24f), pal.cardBorder, dp(context, 1f))
         }
 
-        val previewRow = LinearLayout(context).apply {
+        // Header: Title + live swatch + HEX badge
+        val header = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, dp(context, 12f))
         }
+        header.addView(TextView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            text = title
+            setTextColor(pal.textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            setTypeface(typeface, Typeface.BOLD)
+        })
         val swatch = View(context).apply {
-            val s = dp(context, 38f)
+            val s = dp(context, 34f)
             layoutParams = LinearLayout.LayoutParams(s, s)
-            background = roundedBox(currentColor, dp(context, 19f), Color.WHITE, dp(context, 2f))
+            background = roundedBox(currentColor, s / 2, pal.cardBorder, dp(context, 2f))
         }
         val hexInput = EditText(context).apply {
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = dp(context, 12f)
+            layoutParams = LinearLayout.LayoutParams(dp(context, 92f), LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                marginStart = dp(context, 10f)
             }
+            gravity = Gravity.CENTER
             setText(String.format("#%06X", 0xFFFFFF and currentColor))
+            setTextColor(pal.textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
             isSingleLine = true
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setPadding(dp(context, 8f), dp(context, 7f), dp(context, 8f), dp(context, 7f))
+            background = roundedBox(pal.selectedBg, dp(context, 10f), pal.cardBorder, 1)
         }
-        previewRow.addView(swatch)
-        previewRow.addView(hexInput)
-        root.addView(previewRow)
+        header.addView(swatch)
+        header.addView(hexInput)
+        root.addView(header)
 
-        val svBox = object : View(context) {
-            private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-            private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        lateinit var svBox: View
+        lateinit var hueSlider: View
+
+        fun syncVisuals(updateHex: Boolean = true) {
+            swatch.background = roundedBox(currentColor, dp(context, 17f), pal.cardBorder, dp(context, 2f))
+            if (updateHex) {
+                updatingFromTouch = true
+                hexInput.setText(String.format("#%06X", 0xFFFFFF and currentColor))
+                updatingFromTouch = false
+            }
+            svBox.invalidate()
+            hueSlider.invalidate()
+        }
+
+        // 2D Saturation-Value Canvas
+        svBox = object : View(context) {
+            private val satPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+            private val valPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+            private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
-                strokeWidth = dp(context, 2.2f).toFloat()
+                strokeWidth = dp(context, 1f).toFloat()
+                color = pal.cardBorder
+            }
+            private val outerRing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = dp(context, 2.6f).toFloat()
                 color = Color.WHITE
+            }
+            private val shadowRing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = dp(context, 1.4f).toFloat()
+                color = Color.parseColor("#88000000")
+            }
+
+            override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+                valPaint.shader = LinearGradient(
+                    0f, 0f, 0f, h.toFloat(),
+                    Color.TRANSPARENT, Color.BLACK, Shader.TileMode.CLAMP
+                )
             }
 
             override fun onDraw(canvas: Canvas) {
                 val hueColor = Color.HSVToColor(floatArrayOf(hsv[0], 1f, 1f))
-                val satShader = LinearGradient(
+                satPaint.shader = LinearGradient(
                     0f, 0f, width.toFloat(), 0f,
                     Color.WHITE, hueColor, Shader.TileMode.CLAMP
                 )
-                val valShader = LinearGradient(
-                    0f, 0f, 0f, height.toFloat(),
-                    Color.TRANSPARENT, Color.BLACK, Shader.TileMode.CLAMP
-                )
-                paint.shader = ComposeShader(satShader, valShader, PorterDuff.Mode.MULTIPLY)
-                canvas.drawRoundRect(
-                    0f, 0f, width.toFloat(), height.toFloat(),
-                    dp(context, 12f).toFloat(), dp(context, 12f).toFloat(), paint
-                )
-                val cx = hsv[1] * width
-                val cy = (1f - hsv[2]) * height
-                canvas.drawCircle(cx, cy, dp(context, 8f).toFloat(), ringPaint)
+                val r = dp(context, 16f).toFloat()
+                canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), r, r, satPaint)
+                canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), r, r, valPaint)
+                canvas.drawRoundRect(0.5f, 0.5f, width - 0.5f, height - 0.5f, r, r, borderPaint)
+                val cx = (hsv[1] * width).coerceIn(dp(context, 10f).toFloat(), (width - dp(context, 10f)).toFloat())
+                val cy = ((1f - hsv[2]) * height).coerceIn(dp(context, 10f).toFloat(), (height - dp(context, 10f)).toFloat())
+                canvas.drawCircle(cx, cy, dp(context, 9.5f).toFloat(), shadowRing)
+                canvas.drawCircle(cx, cy, dp(context, 8f).toFloat(), outerRing)
             }
 
             override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -242,11 +307,7 @@ object UiHelper {
                         hsv[1] = (event.x / width).coerceIn(0f, 1f)
                         hsv[2] = (1f - event.y / height).coerceIn(0f, 1f)
                         currentColor = Color.HSVToColor(hsv)
-                        swatch.background = roundedBox(currentColor, dp(context, 19f), Color.WHITE, dp(context, 2f))
-                        updatingFromTouch = true
-                        hexInput.setText(String.format("#%06X", 0xFFFFFF and currentColor))
-                        updatingFromTouch = false
-                        invalidate()
+                        syncVisuals()
                         return true
                     }
                 }
@@ -255,44 +316,96 @@ object UiHelper {
         }.apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(context, 165f)
-            ).apply {
-                topMargin = dp(context, 14f)
-            }
+                dp(context, 172f)
+            )
         }
         root.addView(svBox)
 
-        val hueLabel = TextView(context).apply {
-            text = "Tông màu"
-            setTextColor(pal.textSecondary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            setPadding(0, dp(context, 10f), 0, dp(context, 2f))
-        }
-        root.addView(hueLabel)
-
-        val hueBar = SeekBar(context).apply {
-            max = 360
-            progress = hsv[0].toInt()
-            progressDrawable = gradientBox(
-                intArrayOf(Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, Color.MAGENTA, Color.RED),
-                dp(context, 8f)
+        // Custom smooth rainbow Hue capsule slider
+        hueSlider = object : View(context) {
+            private val huePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+            private val thumbFill = Paint(Paint.ANTI_ALIAS_FLAG)
+            private val thumbStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = dp(context, 2.5f).toFloat()
+                color = Color.WHITE
+            }
+            private val thumbShadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = dp(context, 4f).toFloat()
+                color = Color.parseColor("#35000000")
+            }
+            private val hueSpectrum = intArrayOf(
+                Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, Color.MAGENTA, Color.RED
             )
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
-                    if (!fromUser) return
-                    hsv[0] = progress.toFloat()
-                    currentColor = Color.HSVToColor(hsv)
-                    swatch.background = roundedBox(currentColor, dp(context, 19f), Color.WHITE, dp(context, 2f))
-                    updatingFromTouch = true
-                    hexInput.setText(String.format("#%06X", 0xFFFFFF and currentColor))
-                    updatingFromTouch = false
-                    svBox.invalidate()
+
+            override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+                val pad = dp(context, 10f).toFloat()
+                huePaint.shader = LinearGradient(pad, 0f, w - pad, 0f, hueSpectrum, null, Shader.TileMode.CLAMP)
+            }
+
+            override fun onDraw(canvas: Canvas) {
+                val pad = dp(context, 10f).toFloat()
+                val barH = dp(context, 14f).toFloat()
+                val cy = height / 2f
+                canvas.drawRoundRect(pad, cy - barH / 2f, width - pad, cy + barH / 2f, barH / 2f, barH / 2f, huePaint)
+                val usable = (width - 2 * pad).coerceAtLeast(1f)
+                val tx = pad + (hsv[0] / 360f) * usable
+                val tr = dp(context, 10f).toFloat()
+                thumbFill.color = Color.HSVToColor(floatArrayOf(hsv[0], 1f, 1f))
+                canvas.drawCircle(tx, cy, tr, thumbShadow)
+                canvas.drawCircle(tx, cy, tr, thumbFill)
+                canvas.drawCircle(tx, cy, tr, thumbStroke)
+            }
+
+            override fun onTouchEvent(event: MotionEvent): Boolean {
+                val pad = dp(context, 10f).toFloat()
+                val usable = (width - 2 * pad).coerceAtLeast(1f)
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                        parent?.requestDisallowInterceptTouchEvent(true)
+                        hsv[0] = (((event.x - pad) / usable) * 360f).coerceIn(0f, 360f)
+                        currentColor = Color.HSVToColor(hsv)
+                        syncVisuals()
+                        return true
+                    }
                 }
-                override fun onStartTrackingTouch(sb: SeekBar?) {}
-                override fun onStopTrackingTouch(sb: SeekBar?) {}
+                return super.onTouchEvent(event)
+            }
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(context, 34f)
+            ).apply { topMargin = dp(context, 12f) }
+        }
+        root.addView(hueSlider)
+
+        // Curated quick palette strip inside dialog
+        val quickRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, dp(context, 10f), 0, dp(context, 14f))
+        }
+        val quickColors = intArrayOf(
+            0xFF0EA5E9.toInt(), 0xFF6366F1.toInt(), 0xFFEC4899.toInt(),
+            0xFF10B981.toInt(), 0xFFF59E0B.toInt(), 0xFF0F172A.toInt(), 0xFFFFFFFF.toInt()
+        )
+        for (qc in quickColors) {
+            val s = dp(context, 26f)
+            quickRow.addView(View(context).apply {
+                layoutParams = LinearLayout.LayoutParams(s, s).apply {
+                    marginStart = dp(context, 4f)
+                    marginEnd = dp(context, 4f)
+                }
+                background = roundedBox(qc, s / 2, pal.cardBorder, 1)
+                setOnClickListener {
+                    Color.colorToHSV(qc, hsv)
+                    currentColor = qc
+                    syncVisuals()
+                }
             })
         }
-        root.addView(hueBar)
+        root.addView(quickRow)
 
         hexInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -306,21 +419,42 @@ object UiHelper {
                         val parsed = Color.parseColor(clean)
                         Color.colorToHSV(parsed, hsv)
                         currentColor = parsed
-                        swatch.background = roundedBox(currentColor, dp(context, 19f), Color.WHITE, dp(context, 2f))
-                        hueBar.progress = hsv[0].toInt()
-                        svBox.invalidate()
+                        syncVisuals(updateHex = false)
                     } catch (_: Exception) {
                     }
                 }
             }
         })
 
-        AlertDialog.Builder(context)
-            .setTitle(title)
-            .setView(root)
-            .setNegativeButton("Hủy", null)
-            .setPositiveButton("Chọn màu") { _, _ -> onPicked(currentColor) }
-            .show()
+        // Action Buttons Row
+        val btnRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+        }
+        btnRow.addView(TextView(context).apply {
+            text = "Huỷ"
+            setTextColor(pal.textSecondary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(dp(context, 16f), dp(context, 10f), dp(context, 16f), dp(context, 10f))
+            setOnClickListener { dialog.dismiss() }
+        })
+        btnRow.addView(TextView(context).apply {
+            text = "Áp dụng"
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(dp(context, 20f), dp(context, 10f), dp(context, 20f), dp(context, 10f))
+            background = gradientBox(intArrayOf(0xFF0EA5E9.toInt(), 0xFF6366F1.toInt()), dp(context, 12f))
+            setOnClickListener {
+                onPicked(currentColor)
+                dialog.dismiss()
+            }
+        })
+        root.addView(btnRow)
+
+        dialog.setView(root)
+        dialog.show()
     }
 
     class NavIconView(
