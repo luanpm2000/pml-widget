@@ -1,25 +1,22 @@
-# PML Widget (Android APK)
+# PML Widget (Android Kotlin thuần · Siêu nhẹ 470 KB)
 
-Ứng dụng Home Screen Widget cho Android — **hoàn toàn miễn phí, không cần key kích hoạt**, tối ưu nhẹ RAM & tiết kiệm pin tối đa.
+Ứng dụng Home Screen Widget cho Android viết bằng **Android Kotlin thuần 100%** (bỏ hoàn toàn engine đa nền tảng), **dung lượng chỉ ~470 KB (0.46 MB)**, hoàn toàn miễn phí và tối ưu RAM/pin tối đa.
 
 ## Tải file APK trực tiếp cho Android
-* **Hầu hết điện thoại Android đời mới (64-bit / ARM64 — khuyên dùng):**  
-  👉 **[Tải PML Widget v1.0.18 ARM64 (21.7 MB)](https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.18-arm64.apk)**
-* **Máy Android đời cũ (32-bit):**  
-  👉 **[Tải PML Widget v1.0.18 ARM32 (19.2 MB)](https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.18-armeabi-v7a.apk)**
-
-*(Trên điện thoại Android, chỉ cần bấm vào link bản 64-bit để tải về máy và mở để cài đặt).*
+* **Bản chuẩn cho mọi máy Android 8.0+ (32-bit & 64-bit):**  
+  👉 **[Tải PML Widget v1.0.19 APK (470 KB)](https://github.com/luanpm2000/pml-widget/raw/main/downloads/pml-widget-v1.0.19.apk)**
 
 ## Tính năng & Tối ưu
 - **8 kiểu bố cục Widget**: Thông số hệ thống, Bento Đa khối, Viên thuốc Pill, Tối giản Zen, Cổ điển, Đơn giản, Kết hợp, Đồng hồ lật HTC.
-- **Tự động lấy màu nền máy**: Xem trước widget ngay trên bảng màu trích xuất từ hình nền đang sử dụng trên điện thoại (không cần quyền bộ nhớ).
+- **Tự động lấy màu nền máy**: Xem trước widget trực tiếp trên bảng màu trích xuất từ hình nền đang sử dụng trên điện thoại (không cần quyền bộ nhớ).
 - **3 diện mạo**: Chuẩn sáng, Chuẩn tối, và **Liquid Glass** (kính lỏng tuỳ chỉnh độ trong suốt 0–100%, bo góc 8–36dp, bảng màu tự do HSV/HEX).
-- **Lịch Âm Dương Việt Nam (múi giờ UTC+7)**: Thuật toán thiên văn Hồ Ngọc Đức chạy offline 100%, Can Chi ngày/tháng/năm, Giờ Hoàng Đạo, Ngày Hoàng Đạo/Hắc Đạo, 12 Trực, Hướng xuất hành, Ngày lễ Việt Nam, và **Ghi chú + Nhắc lịch thông báo**.
+- **Lịch Âm Dương Việt Nam (múi giờ UTC+7)**: Thuật toán thiên văn Hồ Ngọc Đức chạy offline 100%, Can Chi ngày/tháng/năm/giờ, Giờ Hoàng Đạo, Ngày Hoàng Đạo/Hắc Đạo, 12 Trực, Hướng xuất hành, Ngày lễ Việt Nam, và **Ghi chú + Nhắc lịch thông báo**.
 - **Thời tiết miễn phí (Open-Meteo API)**: Không cần API key, tự động lấy vị trí theo máy, dự báo theo giờ & 7 ngày.
-- **Số liệu hệ thống & tiết kiệm pin tối đa**: Pin, nhiệt độ máy (°C), RAM, bộ nhớ trống; loại bỏ WorkManager/Play Services/GPS ngầm, tự bỏ qua cập nhật khi tắt màn hình và cache Bitmap bằng `LruCache`.
+- **Siêu nhẹ RAM & Pin**: Chỉ dùng Android SDK thuần (`0` thư viện `.so`), `Code` memory chỉ ~1.1 MB khi mở app, đồng hồ dùng `TextClock` hệ thống, tự dừng tick khi tắt màn hình và cache Bitmap bằng `LruCache`.
 
-## Build file APK trên Windows
+## Build file APK bằng Gradle
 ```bash
-flutter build apk --release --split-per-abi
+cd android
+./gradlew assembleRelease
 ```
-File APK đầu ra nằm tại `build/app/outputs/flutter-apk/`.
+File APK đầu ra nằm tại `android/app/build/outputs/apk/release/app-release.apk`.

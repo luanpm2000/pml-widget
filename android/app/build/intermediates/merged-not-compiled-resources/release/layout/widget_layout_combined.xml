@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_bg_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="12dp">
+
+        <!-- Thẻ trái full chiều cao: Đồng hồ dọc + Pin progress bar -->
+        <LinearLayout
+            android:id="@+id/area_clock"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="0.72"
+            android:background="@drawable/bg_card_dark"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="10dp">
+
+            <TextClock
+                android:id="@+id/tv_clock_hour"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:format12Hour="HH"
+                android:format24Hour="HH"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.03"
+                android:textColor="#FFFFFF"
+                android:textSize="36sp"
+                android:textStyle="bold" />
+
+            <TextClock
+                android:id="@+id/tv_clock_minute"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:format12Hour="mm"
+                android:format24Hour="mm"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.03"
+                android:textColor="#38BDF8"
+                android:textSize="36sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/card_battery"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_battery"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="● PIN 79%"
+                    android:textColor="#22C55E"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
+
+                <ProgressBar
+                    android:id="@+id/pb_battery"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="4dp"
+                    android:layout_marginTop="3dp"
+                    android:max="100"
+                    android:progress="79"
+                    android:progressDrawable="@drawable/prog_green" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Cột phải: Ngày + Thời tiết card trên + Dự báo 4 ngày card dưới -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1.35"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/area_weather"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_card_dark"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="8dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tv_date"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="Thứ Tư, 9/12"
+                        android:textColor="#FFFFFF"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_lunar"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="ÂL 1/11 · Đinh Tỵ"
+                        android:textColor="#CCFFFFFF"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/tv_location"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="Hà Nội"
+                        android:textColor="#CCFFFFFF"
+                        android:textSize="10sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/iv_weather_icon"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:contentDescription="@null"
+                    android:scaleType="fitCenter" />
+
+                <TextView
+                    android:id="@+id/tv_weather_temp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="27°"
+                    android:textColor="#FFFFFF"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btn_refresh"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:text="↻"
+                    android:textColor="#CCFFFFFF"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/area_forecast"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="7dp"
+                android:background="@drawable/bg_card_dark"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="7dp">
+
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                    <TextView android:id="@+id/fc_day_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T4" android:textColor="#CCFFFFFF" android:textSize="10.5sp" android:textStyle="bold" />
+                    <ImageView android:id="@+id/fc_icon_0" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginVertical="2dp" android:contentDescription="@null" android:scaleType="fitCenter" />
+                    <TextView android:id="@+id/fc_temp_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="30°" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                    <TextView android:id="@+id/fc_day_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T5" android:textColor="#CCFFFFFF" android:textSize="10.5sp" android:textStyle="bold" />
+                    <ImageView android:id="@+id/fc_icon_1" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginVertical="2dp" android:contentDescription="@null" android:scaleType="fitCenter" />
+                    <TextView android:id="@+id/fc_temp_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="25°" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                    <TextView android:id="@+id/fc_day_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T6" android:textColor="#CCFFFFFF" android:textSize="10.5sp" android:textStyle="bold" />
+                    <ImageView android:id="@+id/fc_icon_2" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginVertical="2dp" android:contentDescription="@null" android:scaleType="fitCenter" />
+                    <TextView android:id="@+id/fc_temp_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="24°" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                    <TextView android:id="@+id/fc_day_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T7" android:textColor="#CCFFFFFF" android:textSize="10.5sp" android:textStyle="bold" />
+                    <ImageView android:id="@+id/fc_icon_3" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginVertical="2dp" android:contentDescription="@null" android:scaleType="fitCenter" />
+                    <TextView android:id="@+id/fc_temp_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="26°" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

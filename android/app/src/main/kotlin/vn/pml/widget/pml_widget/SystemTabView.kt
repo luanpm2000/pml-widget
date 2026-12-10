@@ -1,0 +1,275 @@
+package vn.pml.widget.pml_widget
+
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Switch
+import android.widget.TextView
+import java.util.Locale
+
+class SystemTabView(
+    context: Context,
+    private val onRealtimeChanged: (Boolean) -> Unit,
+    private val onBatteryClick: () -> Unit,
+    private val onNotifClick: () -> Unit
+) : ScrollView(context) {
+
+    private val content = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        val h = UiHelper.dp(context, 16f)
+        setPadding(h, UiHelper.dp(context, 10f), h, UiHelper.dp(context, 24f))
+    }
+
+    private lateinit var tvPinVal: TextView
+    private lateinit var tvPinSub: TextView
+    private lateinit var tvTempVal: TextView
+    private lateinit var tvTempSub: TextView
+    private lateinit var tvRamVal: TextView
+    private lateinit var tvRamSub: TextView
+    private lateinit var tvStoVal: TextView
+    private lateinit var tvStoSub: TextView
+    private lateinit var swRealtime: Switch
+    private lateinit var tvBatIcon: TextView
+    private lateinit var tvBatSub: TextView
+    private lateinit var btnBat: TextView
+    private lateinit var tvNotifIcon: TextView
+    private lateinit var tvNotifSub: TextView
+    private lateinit var btnNotif: TextView
+
+    init {
+        isVerticalScrollBarEnabled = false
+        addView(content)
+        buildLayout()
+    }
+
+    private fun buildLayout() {
+        val pal = UiHelper.palette(context)
+        val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
+
+        content.addView(UiHelper.sectionTitle(context, "Thông số máy", pal).apply {
+            setPadding(0, UiHelper.dp(context, 4f), 0, UiHelper.dp(context, 8f))
+        })
+
+        val row1 = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = UiHelper.dp(context, 10f) }
+        }
+        val row2 = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        val cPin = metricCard("● Pin", Color.parseColor("#22C55E"), pal).also { (v, s, card) ->
+            tvPinVal = v; tvPinSub = s
+            (card.layoutParams as LinearLayout.LayoutParams).marginEnd = UiHelper.dp(context, 10f)
+            row1.addView(card)
+        }
+        metricCard("● Nhiệt độ", Color.parseColor("#F59E0B"), pal).also { (v, s, card) ->
+            tvTempVal = v; tvTempSub = s
+            row1.addView(card)
+        }
+        metricCard("● RAM", pal.accent, pal).also { (v, s, card) ->
+            tvRamVal = v; tvRamSub = s
+            (card.layoutParams as LinearLayout.LayoutParams).marginEnd = UiHelper.dp(context, 10f)
+            row2.addView(card)
+        }
+        metricCard("● Bộ nhớ trống", Color.parseColor("#0EA5E9"), pal).also { (v, s, card) ->
+            tvStoVal = v; tvStoSub = s
+            row2.addView(card)
+        }
+        content.addView(row1)
+        content.addView(row2)
+
+        content.addView(UiHelper.sectionTitle(context, "Chạy nền & Pin", pal))
+
+        val settingsCard = UiHelper.cardContainer(context, pal, 6f)
+
+        // Realtime service toggle
+        val rtRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(UiHelper.dp(context, 10f), UiHelper.dp(context, 10f), UiHelper.dp(context, 10f), UiHelper.dp(context, 10f))
+        }
+        val rtText = LinearLayout(context).apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = UiHelper.dp(context, 10f)
+            }
+            orientation = LinearLayout.VERTICAL
+            addView(TextView(context).apply {
+                text = "Cập nhật liên tục"
+                setTextColor(pal.textPrimary)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTypeface(typeface, Typeface.BOLD)
+            })
+            addView(TextView(context).apply {
+                text = "Cập nhật Pin, Nhiệt độ, RAM khi sáng màn hình (tắt để tiết kiệm pin tối đa)."
+                setTextColor(pal.textSecondary)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            })
+        }
+        swRealtime = Switch(context).apply {
+            isChecked = prefs.getBoolean("cfg_realtimeService", true)
+            setOnCheckedChangeListener { _, checked -> onRealtimeChanged(checked) }
+        }
+        rtRow.addView(rtText)
+        rtRow.addView(swRealtime)
+        settingsCard.addView(rtRow)
+        settingsCard.addView(UiHelper.hairlineDivider(context, pal))
+
+        // Battery optimization row
+        val batRefs = buildActionRow(
+            title = "Không giới hạn pin",
+            pal = pal,
+            onAction = onBatteryClick
+        )
+        tvBatIcon = batRefs.icon; tvBatSub = batRefs.sub; btnBat = batRefs.btn
+        settingsCard.addView(batRefs.row)
+        settingsCard.addView(UiHelper.hairlineDivider(context, pal))
+
+        // Notification permission row
+        val notifRefs = buildActionRow(
+            title = "Thông báo",
+            pal = pal,
+            onAction = onNotifClick
+        )
+        tvNotifIcon = notifRefs.icon; tvNotifSub = notifRefs.sub; btnNotif = notifRefs.btn
+        settingsCard.addView(notifRefs.row)
+
+        content.addView(settingsCard)
+        updateMetrics(false, false)
+    }
+
+    fun updateMetrics(isBatteryUnrestricted: Boolean, isNotificationGranted: Boolean) {
+        val s = SystemStatsHelper.readStats(context)
+        val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
+        swRealtime.isChecked = prefs.getBoolean("cfg_realtimeService", true)
+
+        tvPinVal.text = "${s.batteryLevel}%"
+        tvPinSub.text = when {
+            s.isCharging -> "Đang sạc"
+            s.batteryLevel <= 20 -> "Pin yếu"
+            else -> "Ổn định"
+        }
+
+        tvTempVal.text = String.format(Locale.US, "%.1f°C", s.batteryTempC)
+        tvTempSub.text = if (s.batteryTempC >= 41.0) "Máy nóng" else "Bình thường"
+
+        tvRamVal.text = String.format(Locale.US, "%.1f GB", s.ramUsedGb)
+        tvRamSub.text = String.format(Locale.US, "Tổng %.0f GB", s.ramTotalGb)
+
+        tvStoVal.text = String.format(Locale.US, "%.0f GB", s.storageFreeGb)
+        tvStoSub.text = String.format(Locale.US, "Tổng %.0f GB", s.storageTotalGb)
+
+        val okGreen = Color.parseColor("#16A34A")
+        val warnOrange = Color.parseColor("#EA580C")
+
+        tvBatIcon.text = if (isBatteryUnrestricted) "✓" else "!"
+        tvBatIcon.setTextColor(if (isBatteryUnrestricted) okGreen else warnOrange)
+        tvBatSub.text = if (isBatteryUnrestricted) {
+            "Đã cho phép chạy nền."
+        } else {
+            "Giúp Widget không bị hệ thống đóng."
+        }
+        btnBat.text = if (isBatteryUnrestricted) "Kiểm tra" else "Bật"
+
+        tvNotifIcon.text = if (isNotificationGranted) "✓" else "!"
+        tvNotifIcon.setTextColor(if (isNotificationGranted) okGreen else warnOrange)
+        tvNotifSub.text = if (isNotificationGranted) {
+            "Đã bật quyền thông báo & nhắc lịch."
+        } else {
+            "Chạm Cấp quyền để bật nhắc lịch & dịch vụ nền."
+        }
+        btnNotif.text = if (isNotificationGranted) "Kiểm tra" else "Cấp quyền"
+    }
+
+    private fun metricCard(
+        title: String,
+        accent: Int,
+        pal: AppPalette
+    ): Triple<TextView, TextView, LinearLayout> {
+        val card = LinearLayout(context).apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            orientation = LinearLayout.VERTICAL
+            val pad = UiHelper.dp(context, 13f)
+            setPadding(pad, pad, pad, pad)
+            background = UiHelper.roundedBox(pal.cardBg, UiHelper.dp(context, 18f), pal.cardBorder, 1)
+        }
+        card.addView(TextView(context).apply {
+            text = title
+            setTextColor(accent)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            setTypeface(typeface, Typeface.BOLD)
+        })
+        val valView = TextView(context).apply {
+            text = "--"
+            setTextColor(pal.textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f)
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, UiHelper.dp(context, 4f), 0, UiHelper.dp(context, 2f))
+        }
+        val subView = TextView(context).apply {
+            text = "--"
+            setTextColor(pal.textSecondary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+        }
+        card.addView(valView)
+        card.addView(subView)
+        return Triple(valView, subView, card)
+    }
+
+    private data class ActionRowRefs(val icon: TextView, val sub: TextView, val btn: TextView, val row: LinearLayout)
+
+    private fun buildActionRow(title: String, pal: AppPalette, onAction: () -> Unit): ActionRowRefs {
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(UiHelper.dp(context, 10f), UiHelper.dp(context, 10f), UiHelper.dp(context, 10f), UiHelper.dp(context, 10f))
+        }
+        val ic = TextView(context).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(UiHelper.dp(context, 4f), 0, UiHelper.dp(context, 12f), 0)
+        }
+        val textCol = LinearLayout(context).apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = UiHelper.dp(context, 8f)
+            }
+            orientation = LinearLayout.VERTICAL
+            addView(TextView(context).apply {
+                text = title
+                setTextColor(pal.textPrimary)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTypeface(typeface, Typeface.BOLD)
+            })
+        }
+        val sub = TextView(context).apply {
+            setTextColor(pal.textSecondary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        }
+        textCol.addView(sub)
+
+        val btn = TextView(context).apply {
+            setTextColor(pal.accent)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(UiHelper.dp(context, 14f), UiHelper.dp(context, 8f), UiHelper.dp(context, 14f), UiHelper.dp(context, 8f))
+            background = UiHelper.roundedBox(pal.selectedBg, UiHelper.dp(context, 12f))
+            setOnClickListener { onAction() }
+        }
+        row.addView(ic)
+        row.addView(textCol)
+        row.addView(btn)
+        return ActionRowRefs(ic, sub, btn, row)
+    }
+}

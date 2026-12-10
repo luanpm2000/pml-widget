@@ -1,12 +1,16 @@
 package vn.pml.widget.pml_widget
 
 import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
 import android.app.WallpaperManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -18,147 +22,275 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import io.flutter.embedding.android.FlutterActivity
-import io.flutter.embedding.engine.FlutterEngine
-import io.flutter.plugin.common.MethodChannel
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
-class MainActivity : FlutterActivity() {
-    private val channelName = "vn.pml.widget/system"
-    private var methodChannel: MethodChannel? = null
-    private var pendingLocationResult: MethodChannel.Result? = null
-    private var pendingNotificationResult: MethodChannel.Result? = null
+class MainActivity : Activity() {
 
-    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
-        super.configureFlutterEngine(flutterEngine)
-        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
-        methodChannel = channel
+    private val handler = Handler(Looper.getMainLooper())
+    private var activeTab = 0
+    private var isResumedState = false
+    private var isWeatherLoading = false
 
-        channel.setMethodCallHandler { call, result ->
-            try {
-                when (call.method) {
-                    "getSystemStats" -> {
-                        val s = SystemStatsHelper.readStats(this)
-                        result.success(
-                            mapOf(
-                                "batteryLevel" to s.batteryLevel,
-                                "isCharging" to s.isCharging,
-                                "batteryTempC" to s.batteryTempC,
-                                "ramUsedGb" to s.ramUsedGb,
-                                "ramTotalGb" to s.ramTotalGb,
-                                "storageFreeGb" to s.storageFreeGb,
-                                "storageTotalGb" to s.storageTotalGb
-                            )
-                        )
-                    }
-                    "saveWidgetPayload" -> {
-                        val data = call.arguments as? Map<*, *>
-                        if (data != null) {
-                            val prefs = getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
-                            val editor = prefs.edit()
-                            for ((k, v) in data) {
-                                val key = k?.toString() ?: continue
-                                when (v) {
-                                    is Boolean -> editor.putBoolean(key, v)
-                                    is Int -> editor.putInt(key, v)
-                                    is Long -> editor.putLong(key, v)
-                                    is Double -> editor.putFloat(key, v.toFloat())
-                                    is Float -> editor.putFloat(key, v)
-                                    is String -> editor.putString(key, v)
-                                }
-                            }
-                            editor.apply()
-                        }
-                        WidgetRealtimeService.syncServiceState(this)
-                        PmlAppWidgetProvider.updateAllWidgets(this)
-                        result.success(true)
-                    }
-                    "refreshWidgets" -> {
-                        PmlAppWidgetProvider.updateAllWidgets(this)
-                        result.success(true)
-                    }
-                    "setRealtimeService" -> {
-                        val enabled = call.argument<Boolean>("enabled") ?: false
-                        val prefs = getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
-                        prefs.edit().putBoolean("cfg_realtimeService", enabled).apply()
-                        WidgetRealtimeService.syncServiceState(this)
-                        result.success(true)
-                    }
-                    "getInitialTab" -> {
-                        result.success(extractTabFromIntent(intent))
-                    }
-                    "getCoarseLocation" -> {
-                        val openSettings = call.argument<Boolean>("openSettings") ?: false
-                        handleCoarseLocationRequest(result, openSettings)
-                    }
-                    "getWallpaperColors" -> {
-                        result.success(readSystemWallpaperColors())
-                    }
-                    "hasPinnedWidget" -> {
-                        val manager = AppWidgetManager.getInstance(this)
-                        val provider = ComponentName(this, PmlAppWidgetProvider::class.java)
-                        result.success(manager.getAppWidgetIds(provider).isNotEmpty())
-                    }
-                    "requestPinWidget" -> {
-                        val manager = AppWidgetManager.getInstance(this)
-                        val provider = ComponentName(this, PmlAppWidgetProvider::class.java)
-                        val existingIds = manager.getAppWidgetIds(provider)
-                        if (existingIds.isNotEmpty()) {
-                            PmlAppWidgetProvider.updateAllWidgets(this)
-                            result.success("replaced")
-                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                            manager.isRequestPinAppWidgetSupported
-                        ) {
-                            val ok = manager.requestPinAppWidget(provider, null, null)
-                            result.success(if (ok) "pinned" else "unsupported")
-                        } else {
-                            result.success("unsupported")
-                        }
-                    }
-                    "isIgnoringBatteryOptimizations" -> {
-                        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-                        result.success(pm.isIgnoringBatteryOptimizations(packageName))
-                    }
-                    "requestIgnoreBatteryOptimizations" -> {
-                        try {
-                            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                                data = Uri.parse("package:$packageName")
-                            }
-                            startActivity(intent)
-                        } catch (_: Exception) {
-                            val fallback = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                            startActivity(fallback)
-                        }
-                        result.success(true)
-                    }
-                    "hasNotificationPermission" -> {
-                        result.success(isNotificationAllowed())
-                    }
-                    "requestNotificationPermission" -> {
-                        handleNotificationPermissionRequest(result)
-                    }
-                    "syncReminders" -> {
-                        val notesJson = call.argument<String>("notesJson") ?: "[]"
-                        ReminderReceiver.syncRemindersFromJson(this, notesJson)
-                        result.success(true)
-                    }
-                    else -> result.notImplemented()
-                }
-            } catch (e: Exception) {
-                result.error("NATIVE_ERROR", e.message, null)
+    private lateinit var rootLayout: LinearLayout
+    private lateinit var tvHeaderTitle: TextView
+    private lateinit var tabContainer: FrameLayout
+    private lateinit var bottomBar: LinearLayout
+
+    private lateinit var widgetTab: WidgetStudioTabView
+    private lateinit var weatherTab: WeatherTabView
+    private lateinit var calendarTab: CalendarTabView
+    private lateinit var systemTab: SystemTabView
+
+    private var navTabs = mutableListOf<LinearLayout>()
+    private val tabTitles = listOf("PML Widget", "Thời tiết", "Lịch Việt", "Hệ thống")
+    private val tabLabels = listOf("Widget", "Thời tiết", "Lịch Việt", "Hệ thống")
+
+    private val statsTicker = object : Runnable {
+        override fun run() {
+            if (!isResumedState) return
+            if (activeTab == 0) {
+                widgetTab.refreshPreviewOnly()
+            } else if (activeTab == 3) {
+                systemTab.updateMetrics(isIgnoringBattery(), isNotificationAllowed())
             }
+            handler.postDelayed(this, 4000L)
         }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        ensureDefaultPrefs()
+
+        val pal = UiHelper.palette(this)
+        rootLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = UiHelper.gradientBox(intArrayOf(pal.bgTop, pal.bgMid, pal.bgBot), 0)
+        }
+
+        // Top Bar
+        val topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(
+                UiHelper.dp(this@MainActivity, 18f),
+                UiHelper.dp(this@MainActivity, 10f),
+                UiHelper.dp(this@MainActivity, 18f),
+                UiHelper.dp(this@MainActivity, 8f)
+            )
+        }
+        tvHeaderTitle = TextView(this).apply {
+            text = tabTitles[0]
+            setTextColor(pal.textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+            setTypeface(typeface, Typeface.BOLD)
+        }
+        topBar.addView(tvHeaderTitle)
+        rootLayout.addView(topBar)
+
+        // Tab Container
+        tabContainer = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+        }
+
+        widgetTab = WidgetStudioTabView(
+            context = this,
+            onPinOrReplaceClicked = { handlePinOrReplaceWidget() },
+            onRefreshAllClicked = {
+                refreshEnvironment()
+                refreshWeatherAuto(force = true)
+            }
+        )
+        weatherTab = WeatherTabView(this) {
+            refreshWeatherAuto(force = true)
+        }
+        calendarTab = CalendarTabView(this)
+        systemTab = SystemTabView(
+            context = this,
+            onRealtimeChanged = { enabled ->
+                prefs().edit().putBoolean("cfg_realtimeService", enabled).apply()
+                WidgetRealtimeService.syncServiceState(this)
+            },
+            onBatteryClick = { requestBatteryOptimization() },
+            onNotifClick = { handleNotificationPermissionRequest() }
+        )
+
+        tabContainer.addView(widgetTab)
+        tabContainer.addView(weatherTab)
+        tabContainer.addView(calendarTab)
+        tabContainer.addView(systemTab)
+        rootLayout.addView(tabContainer)
+
+        // Bottom Navigation Bar
+        bottomBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(pal.navBg)
+            setPadding(
+                UiHelper.dp(this@MainActivity, 8f),
+                UiHelper.dp(this@MainActivity, 6f),
+                UiHelper.dp(this@MainActivity, 8f),
+                UiHelper.dp(this@MainActivity, 8f)
+            )
+        }
+        buildBottomNav(pal)
+        rootLayout.addView(bottomBar)
+
+        // Edge-to-edge Window Insets
+        ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            topBar.setPadding(
+                UiHelper.dp(this, 18f),
+                bars.top + UiHelper.dp(this, 10f),
+                UiHelper.dp(this, 18f),
+                UiHelper.dp(this, 6f)
+            )
+            bottomBar.setPadding(
+                UiHelper.dp(this, 8f),
+                UiHelper.dp(this, 6f),
+                UiHelper.dp(this, 8f),
+                bars.bottom + UiHelper.dp(this, 6f)
+            )
+            insets
+        }
+
+        setContentView(rootLayout)
+
+        extractTabFromIntent(intent)?.let { selectTabByName(it) } ?: selectTab(0)
+
+        refreshEnvironment()
+        WidgetRefreshJobService.schedule(this)
+        WidgetRealtimeService.syncServiceState(this)
+        PmlAppWidgetProvider.updateAllWidgets(this)
+        refreshWeatherAuto(force = false)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val tab = extractTabFromIntent(intent)
-        if (tab != null) {
-            methodChannel?.invokeMethod("onWidgetTab", tab)
+        extractTabFromIntent(intent)?.let { selectTabByName(it) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        isResumedState = true
+        refreshEnvironment()
+        systemTab.updateMetrics(isIgnoringBattery(), isNotificationAllowed())
+        startStatsTicker()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        isResumedState = false
+        handler.removeCallbacks(statsTicker)
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(statsTicker)
+        super.onDestroy()
+    }
+
+    private fun startStatsTicker() {
+        handler.removeCallbacks(statsTicker)
+        if (activeTab == 0 || activeTab == 3) {
+            handler.postDelayed(statsTicker, 4000L)
         }
+    }
+
+    private fun prefs() = getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
+
+    private fun ensureDefaultPrefs() {
+        val p = prefs()
+        if (!p.getBoolean("migrated_native_v19", false)) {
+            p.edit().apply {
+                putBoolean("migrated_native_v19", true)
+                if (!p.contains("cfg_realtimeService")) {
+                    putBoolean("cfg_realtimeService", true)
+                }
+                if (!p.contains("cfg_layoutStyle")) {
+                    putString("cfg_layoutStyle", "systemStats")
+                }
+                if (!p.contains("cfg_appearance")) {
+                    putString("cfg_appearance", "liquidGlass")
+                }
+                apply()
+            }
+        }
+    }
+
+    private fun buildBottomNav(pal: AppPalette) {
+        bottomBar.removeAllViews()
+        navTabs.clear()
+        for (i in 0..3) {
+            val item = LinearLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(0, UiHelper.dp(this@MainActivity, 4f), 0, UiHelper.dp(this@MainActivity, 4f))
+                setOnClickListener { selectTab(i) }
+            }
+            val pill = FrameLayout(this).apply {
+                val pH = UiHelper.dp(this@MainActivity, 16f)
+                val pV = UiHelper.dp(this@MainActivity, 5f)
+                setPadding(pH, pV, pH, pV)
+                addView(UiHelper.navIconView(this@MainActivity, i, pal.textSecondary))
+            }
+            val lbl = TextView(this).apply {
+                text = tabLabels[i]
+                gravity = Gravity.CENTER
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                setPadding(0, UiHelper.dp(this@MainActivity, 2f), 0, 0)
+            }
+            item.addView(pill)
+            item.addView(lbl)
+            navTabs.add(item)
+            bottomBar.addView(item)
+        }
+        updateNavSelection(pal)
+    }
+
+    private fun updateNavSelection(pal: AppPalette) {
+        for (i in navTabs.indices) {
+            val item = navTabs[i]
+            val pill = item.getChildAt(0) as FrameLayout
+            val icon = pill.getChildAt(0) as UiHelper.NavIconView
+            val lbl = item.getChildAt(1) as TextView
+            val sel = i == activeTab
+            pill.background = if (sel) UiHelper.roundedBox(pal.selectedBg, UiHelper.dp(this, 16f)) else null
+            val col = if (sel) pal.accent else pal.textSecondary
+            icon.iconColor = col
+            lbl.setTextColor(col)
+            lbl.setTypeface(null, if (sel) Typeface.BOLD else Typeface.NORMAL)
+        }
+    }
+
+    private fun selectTab(idx: Int) {
+        activeTab = idx.coerceIn(0, 3)
+        val pal = UiHelper.palette(this)
+        tvHeaderTitle.text = tabTitles[activeTab]
+        widgetTab.visibility = if (activeTab == 0) View.VISIBLE else View.GONE
+        weatherTab.visibility = if (activeTab == 1) View.VISIBLE else View.GONE
+        calendarTab.visibility = if (activeTab == 2) View.VISIBLE else View.GONE
+        systemTab.visibility = if (activeTab == 3) View.VISIBLE else View.GONE
+        updateNavSelection(pal)
+        if (activeTab == 0) widgetTab.refreshPreviewOnly()
+        if (activeTab == 1) weatherTab.refreshUi(isWeatherLoading)
+        if (activeTab == 2) calendarTab.refreshUi()
+        if (activeTab == 3) systemTab.updateMetrics(isIgnoringBattery(), isNotificationAllowed())
+        startStatsTicker()
     }
 
     private fun extractTabFromIntent(intent: Intent?): String? {
@@ -167,138 +299,123 @@ class MainActivity : FlutterActivity() {
         return data.getQueryParameter("tab") ?: data.host
     }
 
-    private fun handleCoarseLocationRequest(
-        result: MethodChannel.Result,
-        openSettingsIfDenied: Boolean = false
-    ) {
-        if (ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            val prefs = getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
-            val askedBefore = prefs.getBoolean("asked_loc_perm", false)
-            val canShowRationale = ActivityCompat.shouldShowRequestPermissionRationale(
-                this,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            )
-            if (!askedBefore || canShowRationale) {
-                prefs.edit().putBoolean("asked_loc_perm", true).apply()
-                pendingLocationResult?.success(null)
-                pendingLocationResult = result
-                ActivityCompat.requestPermissions(
-                    this,
-                    arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION),
-                    2002
-                )
-                return
-            }
-            if (openSettingsIfDenied) {
-                openAppDetailsSettings()
-            }
-            result.success(null)
-            return
+    private fun selectTabByName(tab: String) {
+        val target = when (tab) {
+            "weather" -> 1
+            "calendar" -> 2
+            "system" -> 3
+            else -> 0
         }
-        resolveActiveCoarseLocation(result)
+        selectTab(target)
     }
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 2001) {
-            val pending = pendingNotificationResult
-            pendingNotificationResult = null
-            val granted = isNotificationAllowed()
-            if (!granted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                val canAskAgain = ActivityCompat.shouldShowRequestPermissionRationale(
-                    this,
-                    Manifest.permission.POST_NOTIFICATIONS
+    private fun hasPinnedWidget(): Boolean {
+        val manager = AppWidgetManager.getInstance(this)
+        val provider = ComponentName(this, PmlAppWidgetProvider::class.java)
+        return manager.getAppWidgetIds(provider).isNotEmpty()
+    }
+
+    private fun refreshEnvironment() {
+        widgetTab.setEnvironment(readSystemWallpaperColors(), hasPinnedWidget())
+    }
+
+    private fun handlePinOrReplaceWidget() {
+        val manager = AppWidgetManager.getInstance(this)
+        val provider = ComponentName(this, PmlAppWidgetProvider::class.java)
+        val existingIds = manager.getAppWidgetIds(provider)
+        if (existingIds.isNotEmpty()) {
+            PmlAppWidgetProvider.updateAllWidgets(this)
+            Toast.makeText(this, "Đã thay thế Widget cũ trên màn hình chính!", Toast.LENGTH_SHORT).show()
+            refreshEnvironment()
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.isRequestPinAppWidgetSupported) {
+            val ok = manager.requestPinAppWidget(provider, null, null)
+            if (ok) {
+                handler.postDelayed({ refreshEnvironment() }, 1200L)
+                return
+            }
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Thêm Widget ra màn hình chính")
+            .setMessage(
+                "Thiết bị yêu cầu thêm thủ công:\n\n" +
+                    "1. Ra màn hình chính và nhấn giữ khoảng trống.\n" +
+                    "2. Chọn mục \"Tiện ích\" (Widgets).\n" +
+                    "3. Tìm \"PML Widget\" và kéo thả ra màn hình chính."
+            )
+            .setPositiveButton("Đã hiểu", null)
+            .show()
+    }
+
+    private fun refreshWeatherAuto(force: Boolean) {
+        if (isWeatherLoading) return
+        val lastMs = prefs().getLong("weather_updated_ms", 0L)
+        val hasHourly = !prefs().getString("weather_hourly_json", "").isNullOrEmpty()
+        if (!force && hasHourly && lastMs > 0L && System.currentTimeMillis() - lastMs < 15 * 60 * 1000L) {
+            weatherTab.refreshUi(false)
+            return
+        }
+
+        isWeatherLoading = true
+        weatherTab.refreshUi(true)
+
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            resolveActiveCoarseLocation { latLon ->
+                fetchWeatherAsync(latLon)
+            }
+            return
+        }
+
+        val p = prefs()
+        val askedBefore = p.getBoolean("asked_loc_perm", false)
+        val canAsk = ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (!askedBefore || canAsk) {
+            p.edit().putBoolean("asked_loc_perm", true).apply()
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 2002)
+        } else {
+            fetchWeatherAsync(null)
+        }
+    }
+
+    private fun fetchWeatherAsync(nativeLatLon: Pair<Double, Double>?) {
+        Thread {
+            try {
+                val coords = nativeLatLon ?: SystemStatsHelper.resolveIpLocationFallback()
+                val lat = coords?.first
+                val lon = coords?.second
+                val locName = if (lat != null && lon != null) {
+                    SystemStatsHelper.reverseGeocodeVi(lat, lon)
+                } else null
+
+                val updated = SystemStatsHelper.fetchAndSaveWeather(
+                    context = this,
+                    force = true,
+                    overrideLat = lat,
+                    overrideLon = lon,
+                    overrideLocName = locName
                 )
-                if (!canAskAgain) {
-                    openNotificationSettings()
+                runOnUiThread {
+                    isWeatherLoading = false
+                    weatherTab.refreshUi(false)
+                    if (updated) {
+                        PmlAppWidgetProvider.updateAllWidgets(this)
+                        widgetTab.refreshPreviewOnly()
+                    }
+                }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    isWeatherLoading = false
+                    weatherTab.refreshUi(false)
                 }
             }
-            pending?.success(granted)
-            return
-        }
-        if (requestCode == 2002) {
-            val pending = pendingLocationResult
-            pendingLocationResult = null
-            if (pending == null) return
-            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                resolveActiveCoarseLocation(pending)
-            } else {
-                pending.success(null)
-            }
-        }
-    }
-
-    private fun isNotificationAllowed(): Boolean {
-        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) return false
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            return ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-        }
-        return true
-    }
-
-    private fun handleNotificationPermissionRequest(result: MethodChannel.Result) {
-        if (isNotificationAllowed()) {
-            openNotificationSettings()
-            result.success(true)
-            return
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val prefs = getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
-            val askedBefore = prefs.getBoolean("asked_notif_perm", false)
-            val canShowRationale = ActivityCompat.shouldShowRequestPermissionRationale(
-                this,
-                Manifest.permission.POST_NOTIFICATIONS
-            )
-            if (!askedBefore || canShowRationale) {
-                prefs.edit().putBoolean("asked_notif_perm", true).apply()
-                pendingNotificationResult?.success(false)
-                pendingNotificationResult = result
-                ActivityCompat.requestPermissions(
-                    this,
-                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                    2001
-                )
-                return
-            }
-        }
-        openNotificationSettings()
-        result.success(isNotificationAllowed())
-    }
-
-    private fun openNotificationSettings() {
-        try {
-            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-            }
-            startActivity(intent)
-        } catch (_: Exception) {
-            openAppDetailsSettings()
-        }
-    }
-
-    private fun openAppDetailsSettings() {
-        try {
-            val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.parse("package:$packageName")
-            }
-            startActivity(fallback)
-        } catch (_: Exception) {
-        }
+        }.start()
     }
 
     @Suppress("MissingPermission")
-    private fun resolveActiveCoarseLocation(result: MethodChannel.Result) {
+    private fun resolveActiveCoarseLocation(onDone: (Pair<Double, Double>?) -> Unit) {
         try {
             val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
             val providers = mutableListOf<String>()
@@ -314,16 +431,13 @@ class MainActivity : FlutterActivity() {
                 try {
                     if (!lm.isProviderEnabled(p)) continue
                     val loc = lm.getLastKnownLocation(p) ?: continue
-                    if (best == null || loc.time > best.time) {
-                        best = loc
-                    }
+                    if (best == null || loc.time > best.time) best = loc
                 } catch (_: Exception) {
                 }
             }
 
-            val isFresh = best != null && (System.currentTimeMillis() - best.time) < 15 * 60 * 1000L
-            if (isFresh && best != null) {
-                result.success(mapOf("lat" to best.latitude, "lon" to best.longitude))
+            if (best != null && (System.currentTimeMillis() - best.time) < 15 * 60 * 1000L) {
+                onDone(best.latitude to best.longitude)
                 return
             }
 
@@ -335,63 +449,135 @@ class MainActivity : FlutterActivity() {
                 }
             }
             if (activeProvider == null) {
-                result.success(best?.let { mapOf("lat" to it.latitude, "lon" to it.longitude) })
+                onDone(best?.let { it.latitude to it.longitude })
                 return
             }
 
-            val mainHandler = Handler(Looper.getMainLooper())
             var completed = false
             fun finishWith(loc: Location?) {
                 if (completed) return
                 completed = true
                 val chosen = loc ?: best
-                result.success(chosen?.let { mapOf("lat" to it.latitude, "lon" to it.longitude) })
+                onDone(chosen?.let { it.latitude to it.longitude })
             }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val cancelSignal = CancellationSignal()
-                val timeout = Runnable {
-                    cancelSignal.cancel()
-                    finishWith(null)
-                }
-                mainHandler.postDelayed(timeout, 4500L)
-                lm.getCurrentLocation(
-                    activeProvider,
-                    cancelSignal,
-                    ContextCompat.getMainExecutor(this)
-                ) { loc ->
-                    mainHandler.removeCallbacks(timeout)
+                val cs = CancellationSignal()
+                val timeout = Runnable { cs.cancel(); finishWith(null) }
+                handler.postDelayed(timeout, 4500L)
+                lm.getCurrentLocation(activeProvider, cs, ContextCompat.getMainExecutor(this)) { loc ->
+                    handler.removeCallbacks(timeout)
                     finishWith(loc)
                 }
             } else {
                 val listener = object : LocationListener {
                     override fun onLocationChanged(location: Location) {
-                        mainHandler.removeCallbacksAndMessages(null)
-                        try {
-                            lm.removeUpdates(this)
-                        } catch (_: Exception) {
-                        }
+                        try { lm.removeUpdates(this) } catch (_: Exception) {}
                         finishWith(location)
                     }
-
-                    @Deprecated("Deprecated in Java")
+                    @Deprecated("Deprecated")
                     override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
                     override fun onProviderEnabled(provider: String) {}
                     override fun onProviderDisabled(provider: String) {}
                 }
                 val timeout = Runnable {
-                    try {
-                        lm.removeUpdates(listener)
-                    } catch (_: Exception) {
-                    }
+                    try { lm.removeUpdates(listener) } catch (_: Exception) {}
                     finishWith(null)
                 }
-                mainHandler.postDelayed(timeout, 4500L)
+                handler.postDelayed(timeout, 4500L)
                 @Suppress("DEPRECATION")
                 lm.requestSingleUpdate(activeProvider, listener, Looper.getMainLooper())
             }
         } catch (_: Exception) {
-            result.success(null)
+            onDone(null)
+        }
+    }
+
+    private fun isIgnoringBattery(): Boolean {
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        return pm.isIgnoringBatteryOptimizations(packageName)
+    }
+
+    private fun requestBatteryOptimization() {
+        try {
+            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                data = Uri.parse("package:$packageName")
+            }
+            startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun isNotificationAllowed(): Boolean {
+        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            return ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
+        }
+        return true
+    }
+
+    private fun handleNotificationPermissionRequest() {
+        if (isNotificationAllowed()) {
+            openNotificationSettings()
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val p = prefs()
+            val askedBefore = p.getBoolean("asked_notif_perm", false)
+            val canShow = ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.POST_NOTIFICATIONS)
+            if (!askedBefore || canShow) {
+                p.edit().putBoolean("asked_notif_perm", true).apply()
+                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2001)
+                return
+            }
+        }
+        openNotificationSettings()
+    }
+
+    private fun openNotificationSettings() {
+        try {
+            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            }
+            startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.parse("package:$packageName")
+                })
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        when (requestCode) {
+            2001 -> {
+                val granted = isNotificationAllowed()
+                if (!granted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    if (!ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.POST_NOTIFICATIONS)) {
+                        openNotificationSettings()
+                    }
+                }
+                systemTab.updateMetrics(isIgnoringBattery(), granted)
+            }
+            2002 -> {
+                if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                    resolveActiveCoarseLocation { latLon -> fetchWeatherAsync(latLon) }
+                } else {
+                    fetchWeatherAsync(null)
+                }
+            }
         }
     }
 
